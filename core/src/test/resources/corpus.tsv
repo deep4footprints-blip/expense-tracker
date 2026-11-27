@@ -68,3 +68,34 @@ VM-ZOMATO-S	We have initiated a refund against your order (id: 9999999999) on Zo
 VM-BIGBKT-S	Dear Asha, Your payment of Rs 940 is successful.  Regards, Team bigbasket	INFO				
 VM-EPFOHO-S	Dear 999999999999, your passbook balance against PYBOM17478300000010256 is Rs. 2,350/-. Contribution of Rs. 2,350/- for due month 999999 has been received.	INFO				
 VM-HDFCBN-S	Dear Customer, Amt Due Rs.2306 on HDFC Bank Card X1770? Pay with PayZapp, your safe Bank zone.	PAYMENT_DUE_REMINDER	2306		1770	
+# --- census v2 (unparsed-first export) ---
+VM-HDFCBK-S	Alert! Rs. 4032 refunded by MYNTRA VIA SMARTBUY    GURGAON      IND on 18/DEC/2024 & adjusted against HDFC Bank Credit Card 1770 View updated balance here: https://hdfcbk.io/x	REFUND	4032	CREDIT	1770	MYNTRA
+VM-HDFCBK-S	Alert! Rs. 447.58 refunded by SB IRCTC               BANGALORE    IND on 28/DEC/2024 & adjusted against HDFC Bank Credit Card 1770 View updated balance here: https://hdfcbk.io/x	REFUND	447.58	CREDIT	1770	IRCTC
+VM-JTEDGE-S	Your Edge CSB Bank RuPay Credit Card bill for Rs 29059.72 has been generated. Tap here to track your spends and pay instantly: https://bit.ly/x. Thanks for using the Jupiter app.	CARD_STATEMENT	29059.72			
+VM-PAYZAP-S	Your Axis Bank Credit Card (XXXX-8246) bill has been generated for Rs. 913.00. Pay now on PayZapp: https://hdfcbk.io/x	CARD_STATEMENT	913		8246	
+VM-PAYZAP-S	Your IndusInd Credit Card (XXXX-8237) bill of Rs 605.00 is generated. Pay now on PayZapp. https://hdfcbk.io/x	CARD_STATEMENT	605		8237	
+VM-CBSSBI-S	Dear Customer, Hold for INR 28,800.00 created in your AC XXXXX1234 on 16/12/20.	INFO				
+VM-CBSSBI-S	Dear customer, hold for Rs. 14,760.00 has been removed from account no. XXXXX1234. If not requested, please contact your branch	INFO				
+VM-AUBANK-S	SUCCESS! Your application towards NYKAA is SUBMITTED for 300 shares Rs. 99999 has been blocked against Application No. 9999999999- AU Bank	INFO				
+VM-AUBANK-S	Your search for quick funds end here! Avail your pre approved Personal Loan of Rs.99999 instantly. Give us a call on 99999999999. - AU Bank	PROMO				
+VM-YESBNK-S	Dear Customer, Your YES BANK Credit Card x4707 has dues of Rs. 11,615.14. Convert it into EMIs with no hidden charges. Confirm: ccybl.in/x -YES BANK LTD	PROMO				
+VM-YESBNK-S	Service Alert: Funds of INR 4,00,000.00 on YES BANK Credit Card ending 4707 are available and require consent to continue disbursement. ccybl.in/x -YES BANK LTD	PROMO				
+VM-INDUSB-S	Reminder: Your loan of INR 99999 on Credit Card xx1234 is awaiting your tenure selection. Select Now: https://inbl.in/x - IndusInd Bank	PROMO				
+VM-RBLCRD-S	Hi! Give a missed call on 9999999999 to Increase Credit Limit from Rs.95000 to Rs.99999 on your RBL Bank Credit Card (xx45) at no extra cost.	PROMO				
+VM-TNUCRD-S	Important update Asha, We have credited 414 NeuCoins based on your latest NeuCard statement. Check your dashboard for referral benefits http://m.tneu.in/x Tata Neu	INFO				
+VM-TATANU-S	Hi, your Vadodara Gas Limited bill payment of Rs. 968.00 is successful. Transaction ID BPPTN0821057152257249280 - Team TataNeu	INFO				
+VM-JUSPAY-S	Payment of Rs 325.00 using Apay Balance successful at merchant. Updated Balance is Rs 1903.87 - If not u? call 999999999999 - SMS via Juspay	DEBIT	325	DEBIT		
+VM-IRSMSA-S	Rs.10.00 debited from your RWallet Account on Oct 29 2025 10:07AM . Available Balance Rs.28.80. Indian Railway	DEBIT	10	DEBIT		
+VM-SMRTBY-S	Your train booking is confirmed from BANDRA TERMINUS(BDTS) to VADODARA JN(BRC). PNR NO: 9999999999  TXN ID: 999999999999999 Fare Rs 755	INFO				
+VM-UIICHO-S	Dear Customer, PNR 9999999999; PA Insurance Certificate/s mailed; Premium Rs. 0.45. For policy & to update nominee visit https://ui1.in/x -Team United India	INFO				
+VM-JERUMY-S	Dear 95585456XX, Free Rs. 8850 welcome bonus can be credited to your Junglee Rummy account. Download Now & Claim: https://2.gmg.im/x	PROMO				
+VM-PTNNPS-S	Investment value in NPS Tier I (PRAN-XX1234) as on 30.09.22 is Rs 2,06,673.16. Several benefits of SIP, to know more click https://bit.ly/x - Protean	INFO				
+VM-ATMSBI-S	Dear Customer, tx#999999 for Rs50000.00 by SBIDrCARD X0564 at 99999999 on 24Mar21 at 22:42:28. If not done forward this SMS to 9999999999 to block	DEBIT	50000	DEBIT	0564	
+VM-ICICIB-S	Dear Customer, the Standing Instruction on your ICICI Bank Credit Card 5007, is now active. Merchant: LinkedIn, Maximum Amount: Rs 99999.00, Frequency: As Presented	MANDATE_REGISTERED				
+VM-SBIINB-S	Bill of Axis Flipkart for Rs 913.0 is generated. Please visit SBI UNIPAY portal for bill payment. -SBI	CARD_STATEMENT	913			
+VM-KOTAKB-S	KOTAK SECURITIES LIMITED has requested Rs. 50000.00. Login to Kotak App> BHIM UPI> UPI Mandate> Pending to approve	INFO				
+VM-FEDBNK-S	Dear Customer, Your Deposit A/c XX1234 for Rs.10000 is opened on 08FEB2024.Nomination not registered for the deposit account-Federal Bank	INFO				
+VM-ICICIT-S	Dear Customer, The credit limit for your ICICI Bank Credit Card 4315X5015 has been changed from INR 99999 to INR 99999 on 2025-02-01.	INFO				
+VM-WINZOG-S	Rs.500 cashback and Rs.10 free tickets credited in your WinZO wallet! Hurry! Special Offer expires soon Download WinZO app	INFO				
+VM-ZRODHA-S	Your Payout request for Rs.99999.0 from your Zerodha Equity a/c (JV8056) has been processed. Funds should show up in your bank a/c before 12 PM, 27/01/2021	INFO				
+VM-YESBNK-S	Based on your YES BANK Credit Card usage, you can convert your current outstanding of Rs. 11,615.14 into EMI. Complete Now: ccybl.in/x -YES BANK LTD	PROMO				

@@ -35,7 +35,7 @@ object Census {
                 if (Classifier.looksFinancial(s, m.body)) {
                     fin++
                     val p = SmsParser.parse(m.sender, m.body, m.receivedAt)
-                    val ok = p.type != MsgType.UNKNOWN && p.amount != null && p.confidence >= SmsParser.REVIEW_THRESHOLD
+                    val ok = p.type != MsgType.UNKNOWN && (p.amount != null || !p.type.isMoneyMovement) && (p.confidence >= SmsParser.REVIEW_THRESHOLD || !p.type.isMoneyMovement)
                     if (ok) parsed++
                     // v2: failures first, so the export shows exactly what to fix
                     if (!ok && failSamples.size < sampleCount) failSamples += "[UNPARSED ${p.type}] " + redact(m.body)

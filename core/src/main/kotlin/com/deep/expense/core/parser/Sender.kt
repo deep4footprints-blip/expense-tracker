@@ -38,7 +38,8 @@ object Senders {
         "MOBIKW" to "MobiKwik", "NSDLPB" to "NSDL Payments Bank", "EQUITS" to "Equitas", "UJJIVN" to "Ujjivan",
         "BANDHN" to "Bandhan Bank", "KVB" to "Karur Vysya", "CUB" to "City Union Bank", "SIB" to "South Indian Bank",
         "JTEDGE" to "Jupiter Edge (CSB)", "JPTR" to "Jupiter", "JUPTR" to "Jupiter", "PAYZAP" to "PayZapp", "SBMSMS" to "SBI",
-        "SCAPIA" to "Scapia (Federal)", "FEDSCP" to "Scapia (Federal)",
+        "SCAPIA" to "Scapia (Federal)", "FEDSCP" to "Scapia (Federal)", "TNUCRD" to "Tata Neu HDFC card",
+        "JUSPAY" to "Amazon Pay", "IRSMSA" to "IRCTC eWallet",
     )
 
     fun institutionFor(id: SenderId): String? {
@@ -58,7 +59,7 @@ object Senders {
     private val infoHeaders = setOf(
         "NSESMS", "NSETRA", "NSEIPO", "BSELTD", "BSESMS", "CDSLTX", "CDSLEV", "NSDLCA", "NSDLTX", "KOTAKN", "KOTAKS", "ZERODH", "GROWWI", "UPSTOX",
         "ZOMATO", "SWIGGY", "BIGBKT", "ZEPTON", "ZEPTO", "GROFRS", "BLNKIT", "FLPKRT", "AMAZON", "MYNTRA", "AIRTEL", "AIRINF", "JIOPAY", "JIOINF",
-        "HOWZAT", "MPLPRO", "JNGRMY", "DREAM1", "NBHOME", "EPFOHO", "UIDAI",
+        "HOWZAT", "MPLPRO", "JNGRMY", "DREAM1", "NBHOME", "EPFOHO", "UIDAI", "TATANU", "MYTNEU", "PTNNPS", "ITDCPC", "SMRTBY", "SBIGEN", "ZRODHA", "PFGAME", "WINZOG", "BABAZI", "RUMCLT", "CWINKS", "MEESHO", "PORTER", "MYCLIQ", "POSTPE", "OLAMNY", "SMPLPL",
     )
     fun isInfoSender(id: SenderId): Boolean = id.header in infoHeaders
 }

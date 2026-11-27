@@ -9,7 +9,7 @@ import com.deep.expense.core.model.SenderId
 
 /** Orchestrates classify -> template -> generic fallback. Pure and deterministic (B1-B5, B8). */
 object SmsParser {
-    const val VERSION = 4
+    const val VERSION = 5
     const val REVIEW_THRESHOLD = 0.6f
 
     private val bodyInstitutions = listOf(
@@ -18,13 +18,17 @@ object SmsParser {
         "idfc first" to "IDFC First", "indusind" to "IndusInd Bank", "yes bank" to "Yes Bank", "bank of baroda" to "Bank of Baroda",
         "bobcard" to "BOBCARD", "federal bank" to "Federal Bank", "au small finance" to "AU Bank", "rbl bank" to "RBL Bank",
         "american express" to "American Express", "amex" to "American Express", "onecard" to "OneCard",
+        "edge csb" to "Jupiter Edge (CSB)", "jupiter" to "Jupiter", "payzapp" to "PayZapp", "rbl" to "RBL Bank", "indusind credit card" to "IndusInd Bank",
     )
 
     fun parse(senderRaw: String, body: String, receivedAt: Long): ParsedMessage {
         val sender = Senders.normalise(senderRaw)
         val lower = body.lowercase()
-        val institution = Senders.institutionFor(sender) ?: bodyInstitutions.firstOrNull { it.first in lower }?.second
         val type = Classifier.classify(sender, body)
+        val bodyInst = bodyInstitutions.firstOrNull { it.first in lower }?.second
+        val senderInst = Senders.institutionFor(sender)
+        val institution = if (type == MsgType.CARD_STATEMENT && bodyInst != null && senderInst != bodyInst && senderInst in setOf("PayZapp", "CRED", "Amazon Pay", "PhonePe", "Google Pay", "Paytm")) bodyInst
+            else senderInst ?: bodyInst
         if (type == MsgType.OTP || type == MsgType.PROMO || type == MsgType.INFO) return ParsedMessage(type, institution = institution, confidence = 1f, parserId = "classifier.v$VERSION")
         if (type == MsgType.UNKNOWN) return ParsedMessage(type, institution = institution, confidence = 0f, parserId = "none")
 

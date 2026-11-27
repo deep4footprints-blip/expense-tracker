@@ -65,7 +65,7 @@ object Extract {
         Regex("(?i)(?:a/c|acct|account|ac|a\\.c\\.?)\\s*(?:no\\.?|number|num)?\\s*(?:ending\\s*(?:with|in)?)?\\s*[:.\\-]?\\s*[x*#.]*\\s*([0-9]{3,6})\\b"),
         Regex("(?i)card\\s*(?:no\\.?|number)?\\s*(?:ending\\s*(?:with|in)?)?\\s*[:.\\-]?\\s*[x*#.]*\\s*([0-9]{4,5})\\b"),
         Regex("(?i)(?:ending|ending with|ending in)\\s*[x*]*([0-9]{4})\\b"),
-        Regex("(?i)\\b[x*]{2,}([0-9]{3,6})\\b"),
+        Regex("(?i)\\b[x*]{2,}[-\\s]?([0-9]{3,6})\\b"),
     )
 
     fun accountLast4(body: String): String? {
@@ -137,6 +137,8 @@ object Extract {
     private val stop = "(?=\\s+on\\s|\\s+(?:has|have|is|was|will)\\s|\\s+dt\\b|\\s+ref|\\s+upi|\\s+avl|\\s+avail|\\s+info|\\s+txn|\\s+not\\s+you|\\s+if\\s|\\s+call|\\s+bal|\\s+using|\\s+via|\\s+from\\s|\\s+\\(|[.;,]\\s|[.;]$|\\s+-|\\s+\\d{1,2}[-/]|$)"
     private val cpRes = listOf(
         Regex("(?i)\\bpayment (?:for|to)\\s+(.+?)(?=\\s+with\\s+reference|\\s+initiated|\\s+ref\\b)"),
+        Regex("(?i)\\brefunded by\\s+(.+?)\\s{2,}"),
+        Regex("(?i)\\brefunded by\\s+(.+?)\\s+on\\s"),
         Regex("(?i)\\bfvg\\s+(.+?)\\s+for\\s+(?:rs|inr)"),
         Regex("(?i)\\bw/d@\\s*([A-Za-z]+)"),
         Regex("(?i)\\bupi/(?:p2[ampx]|dr|cr)/[0-9]+/([^/\\n]{2,40})"),
@@ -176,7 +178,7 @@ object Extract {
         Regex("\\b(pos|swipe|tap)\\b").containsMatchIn(lower) -> Channel.POS
         Regex("\\b(chq|cheque|clg|clearing)\\b").containsMatchIn(lower) -> Channel.CHEQUE
         Regex("\\b(net ?banking|internet banking|\\bib\\b)").containsMatchIn(lower) -> Channel.NETBANKING
-        Regex("\\b(wallet|paytm wallet|amazon pay balance)\\b").containsMatchIn(lower) -> Channel.WALLET
+        Regex("\\b(wallet|paytm wallet|amazon pay balance|apay balance|rwallet)\\b").containsMatchIn(lower) -> Channel.WALLET
         Regex("\\bcard\\b").containsMatchIn(lower) && Regex("\\b(online|ecom|e-com|internet)\\b").containsMatchIn(lower) -> Channel.ECOM
         Regex("\\bcard\\b").containsMatchIn(lower) -> Channel.CARD
         else -> Channel.OTHER
