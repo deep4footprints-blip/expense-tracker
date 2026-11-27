@@ -222,7 +222,7 @@ fun <T> Picker(label: String, value: T, options: List<T>, display: (T) -> String
 
 /** Category picker dialog grouped by category group. */
 @Composable
-fun CategoryDialog(current: String?, onDismiss: () -> Unit, onPick: (String) -> Unit, includeFlows: Boolean = false) {
+fun CategoryDialog(current: String?, onDismiss: () -> Unit, includeFlows: Boolean = false, onPick: (String) -> Unit) {
     val cats = if (includeFlows) Categories.all else Categories.spendCategories
     AlertDialog(onDismissRequest = onDismiss, confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }, title = { Text("Category") }, text = {
         LazyColumn(Modifier.heightIn(max = 480.dp)) {
