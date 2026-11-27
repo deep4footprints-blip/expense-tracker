@@ -1,0 +1,51 @@
+package com.deep.expense.data
+
+import android.content.Context
+import com.deep.expense.core.model.OwnIdentity
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Non-secret settings. Secrets (DB key, backup passphrase, PDF passwords) live in Crypto's secure store. */
+class Prefs(context: Context) {
+    private val p = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    var onboarded: Boolean get() = p.getBoolean("onboarded", false); set(v) = p.edit().putBoolean("onboarded", v).apply()
+    var lastSweepAt: Long get() = p.getLong("lastSweepAt", 0); set(v) = p.edit().putLong("lastSweepAt", v).apply()
+    var initialScanDone: Boolean get() = p.getBoolean("initialScanDone", false); set(v) = p.edit().putBoolean("initialScanDone", v).apply()
+    var parserVersion: Int get() = p.getInt("parserVersion", 0); set(v) = p.edit().putInt("parserVersion", v).apply()
+
+    var lockEnabled: Boolean get() = p.getBoolean("lockEnabled", false); set(v) = p.edit().putBoolean("lockEnabled", v).apply()
+    var lockTimeoutMin: Int get() = p.getInt("lockTimeoutMin", 1); set(v) = p.edit().putInt("lockTimeoutMin", v).apply()
+    var secureScreen: Boolean get() = p.getBoolean("secureScreen", false); set(v) = p.edit().putBoolean("secureScreen", v).apply()
+    private val _hide = MutableStateFlow(p.getBoolean("hideAmounts", false))
+    val hideAmounts: StateFlow<Boolean> = _hide
+    fun setHideAmounts(v: Boolean) { p.edit().putBoolean("hideAmounts", v).apply(); _hide.value = v }
+
+    var txnNotifications: Boolean get() = p.getBoolean("txnNotif", true); set(v) = p.edit().putBoolean("txnNotif", v).apply()
+    var weeklyDigest: Boolean get() = p.getBoolean("digest", true); set(v) = p.edit().putBoolean("digest", v).apply()
+    var budgetAlerts: Boolean get() = p.getBoolean("budgetAlerts", true); set(v) = p.edit().putBoolean("budgetAlerts", v).apply()
+    var notificationCapture: Boolean get() = p.getBoolean("notifCapture", false); set(v) = p.edit().putBoolean("notifCapture", v).apply()
+
+    var backupTreeUri: String? get() = p.getString("backupTree", null); set(v) = p.edit().putString("backupTree", v).apply()
+    var lastBackupAt: Long get() = p.getLong("lastBackupAt", 0); set(v) = p.edit().putLong("lastBackupAt", v).apply()
+    var lastBackupResult: String? get() = p.getString("lastBackupResult", null); set(v) = p.edit().putString("lastBackupResult", v).apply()
+
+    var ownVpas: Set<String> get() = p.getStringSet("ownVpas", emptySet())!!; set(v) = p.edit().putStringSet("ownVpas", v).apply()
+    var ownNames: Set<String> get() = p.getStringSet("ownNames", emptySet())!!; set(v) = p.edit().putStringSet("ownNames", v).apply()
+    var extraInvestment: Set<String> get() = p.getStringSet("extraInvestment", emptySet())!!; set(v) = p.edit().putStringSet("extraInvestment", v).apply()
+
+    /** Budget alert dedup: "category|yyyy-mm|80" keys already sent. */
+    var sentBudgetAlerts: Set<String> get() = p.getStringSet("sentBudgetAlerts", emptySet())!!; set(v) = p.edit().putStringSet("sentBudgetAlerts", v).apply()
+
+    fun ownIdentity(ownAccountKeys: Set<String>) = OwnIdentity(ownVpas.map { it.lowercase() }.toSet(), ownNames, ownAccountKeys)
+
+    fun export(): Map<String, Any?> = p.all
+    fun import(m: Map<String, Any?>) {
+        val e = p.edit()
+        for ((k, v) in m) when (v) {
+            is Boolean -> e.putBoolean(k, v); is Int -> e.putInt(k, v); is Long -> e.putLong(k, v)
+            is String -> e.putString(k, v); is Set<*> -> e.putStringSet(k, v.map { it.toString() }.toSet())
+        }
+        e.apply(); _hide.value = p.getBoolean("hideAmounts", false)
+    }
+}

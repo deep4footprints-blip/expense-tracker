@@ -1,0 +1,46 @@
+# SYNTHETIC starter corpus. Shapes modelled on common Indian alerts; names, numbers and VPAs are fake.
+# Replace/extend with anonymised real SMS from your sender census. Columns: sender, body, type, amount, direction, last4, counterparty~
+AX-HDFCBK-S	Sent Rs.450.00 From HDFC Bank A/C *1234 To SWIGGY On 27/11/26 Ref 633112345678 Not You? Call 18002586161/SMS BLOCK UPI to 7308080808	DEBIT	450	DEBIT	1234	SWIGGY
+VM-HDFCBK-S	Rs.2500.00 credited to HDFC Bank A/c XX1234 on 26-11-26 from VPA rahul.k@okaxis (UPI 633198765432)	CREDIT	2500	CREDIT	1234	rahul.k@okaxis
+JD-HDFCBK-T	Spent Rs.1299 On HDFC Bank Card 5678 At AMAZON PAY INDIA PRIVA On 2026-11-25:21:14:03 Bal Rs.45000 Not You? Call 18002586161	DEBIT	1299	DEBIT	5678	AMAZON
+AD-ICICIT-S	ICICI Bank Acct XX901 debited for Rs 349.00 on 27-Nov-26; ZEPTO MARKETPLACE credited. UPI:633177778888. Call 18002662 for dispute. SMS BLOCK 901 to 9215676766.	DEBIT	349	DEBIT	901	ZEPTO
+VK-ICICIT-S	INR 2,150.00 spent using ICICI Bank Card XX4321 on 24-Nov-26 on UBER INDIA. Avl Limit: INR 1,85,320.00. If not you, call 1800 2662/SMS BLOCK 4321 to 9215676766	DEBIT	2150	DEBIT	4321	UBER
+BZ-SBIUPI-S	Dear UPI user A/C X7788 debited by 120.0 on date 27Nov26 trf to CHAI POINT Refno 633100001111 If not u? call 1800111109. -SBI	DEBIT	120	DEBIT	7788	CHAI POINT
+CP-SBIUPI-S	Dear SBI User, your A/c X7788-credited by Rs.15000 on 25Nov26 transfer from PRIYA SHAH Ref No 633122223333 -SBI	CREDIT	15000	CREDIT	7788	PRIYA SHAH
+AX-SBICRD-T	Rs.3,499.00 spent on your SBI Credit Card ending 2468 at DECATHLON SPORTS on 22/11/26. Trxn. not done by you? Report at https://sbicard.com/Dispute	DEBIT	3499	DEBIT	2468	DECATHLON
+VM-AXISBK-S	INR 899.00 debited A/c no. XX3344 27-11-26 09:12:11 UPI/P2M/633155556666/BLINKIT Not you? SMS BLOCKUPI Cust ID to 919951860002 Axis Bank	DEBIT	899	DEBIT	3344	BLINKIT
+VM-AXISBK-S	INR 5,000.00 credited to A/c no. XX3344 26-11-26 19:40:02 UPI/P2A/633144445555/AMIT VERMA Axis Bank	CREDIT	5000	CREDIT	3344	AMIT VERMA
+JM-KOTAKB-S	Sent Rs.1200.00 from Kotak Bank AC X5566 to rentowner@okicici on 27-11-26.UPI Ref 633166667777. Not you, https://kotak.com/KBANKT/Fraud	DEBIT	1200	DEBIT	5566	rentowner@okicici
+JM-KOTAKB-S	Received Rs.800.00 in your Kotak Bank AC X5566 from neha.s@ybl on 26-11-26.UPI Ref:633188889999.	CREDIT	800	CREDIT	5566	neha.s@ybl
+AX-HDFCBK-T	Your OTP for transaction of INR 2500.00 at FLIPKART on HDFC Bank card ending 5678 is 482913. Valid for 5 mins. Do not share OTP	OTP				
+VM-ICICIT-T	123456 is OTP for txn of INR 999.00 at MYNTRA on ICICI Bank card XX4321. OTPs are SECRET. DO NOT share OTP with anyone.	OTP				
+VM-HDFCBK-P	Pre-approved Personal Loan of up to Rs.5,00,000 at special rates! Apply now in 2 mins. T&C apply	PROMO				
+AD-AXISBK-P	Get up to 10% cashback on Axis Bank Credit Card at Myntra. Hurry, limited period offer!	PROMO				
+VM-HDFCBK-S	Txn of Rs.650.00 on HDFC Bank Card 5678 at SWIGGY has been declined due to incorrect PIN. Call 18002586161	FAILED				
+AD-ICICIT-S	Your UPI transaction of Rs 1,500.00 to merchant@ybl has failed. Amount debited, if any, will be reversed within 3 working days.	FAILED				
+VM-HDFCBK-S	Rs.1500.00 reversed to your HDFC Bank A/c XX1234 on 27-11-26 towards UPI txn 633112349999. Avl bal Rs.20,451.20	REVERSAL	1500	CREDIT	1234	
+VK-ICICIT-S	Dear Customer, refund of INR 1,299.00 from AMAZON has been credited to your ICICI Bank Credit Card XX4321 on 26-Nov-26.	REFUND	1299	CREDIT	4321	AMAZON
+AX-SBICRD-T	E-statement of SBI Card ending 2468 dated 20/11/26: Total Amt Due Rs.24,580.00; Min Amt Due Rs.1,230.00; Payable by 10/12/26	CARD_STATEMENT	24580		2468	
+VM-HDFCBK-T	Payment of Rs.24,580.00 has been received towards your HDFC Bank Credit Card ending 5678 on 05-12-25. Thank you.	CARD_PAYMENT_RECEIVED	24580	CREDIT	5678	
+VM-HDFCBK-S	Rs.24580.00 debited from a/c **1234 on 27-11-26 to CRED Club. Ref 633100009999	DEBIT	24580	DEBIT	1234	CRED
+VK-ICICIT-S	Reminder: Rs 499.00 will be debited from your ICICI Bank Acct XX901 on 30-Nov-26 towards NETFLIX via e-mandate. To cancel visit iMobile.	MANDATE_PREDEBIT	499	DEBIT	901	NETFLIX
+AX-HDFCBK-S	Your e-mandate for SPOTIFY of max Rs.199.00 on HDFC Bank Card 5678 has been successfully registered.	MANDATE_REGISTERED				
+AX-HDFCBK-S	Your AutoPay mandate for HOTSTAR on UPI has been revoked successfully.	MANDATE_REVOKED				
+VM-SBIINB-T	Rs.10,000 withdrawn at ATM S1AW0123 from A/c X7788 on 26Nov26. Avl Bal Rs.52,113.40. Not you? Call 1800111109	DEBIT	10000	DEBIT	7788	
+JD-KOTAKB-S	Rs.2000.00 added to UPI Lite from Kotak Bank AC X5566 on 25-11-26.	UPI_LITE_LOAD	2000	DEBIT	5566	
+JD-KOTAKB-S	UPI Lite summary 26-11-26: 6 payments totalling Rs.412.00 debited from your UPI Lite. Balance Rs.1588.00	UPI_LITE_SUMMARY	412	DEBIT		
+VM-HDFCBK-S	Your HDFC Bank Credit Card XX5678 transaction of Rs.42,000 at CROMA has been converted to EMI of Rs.3,780 x 12 months.	EMI_CONVERSION			5678	
+VM-HDFCBK-S	Available Bal in HDFC Bank A/c XX1234 as on 27-11-26 is Rs.20,451.20. Cheque clearing subject to realisation.	BALANCE			1234	
+BW-IDFCFB-S	Your A/C XXXXXX6677 has been debited for INR 5,000.00 towards NACH for ZERODHA BROKING on 27/11/2026. Updated balance is INR 41,220.10	DEBIT	5000	DEBIT	6677	ZERODHA
+AD-AXISBK-S	INR 72,500.00 credited to A/c no. XX3344 on 01-11-26 for NEFT/AXN1234567/ACME TECHNOLOGIES PVT LTD/SALARY NOV. Axis Bank	CREDIT	72500	CREDIT	3344	ACME
+VM-HDFCBK-S	UPDATE: INR 1,180.00 debited from HDFC Bank XX1234 on 27-NOV-26. Info: ACH*ADANI ELECTRICITY*8812. Avl bal:INR 19,271.20	DEBIT	1180	DEBIT	1234	ADANI ELECTRICITY
+VM-ICICIT-S	Rs 236.00 debited from ICICI Bank Acct XX901 on 27-Nov-26 towards SMS Charges for Jul-Sep 26.	DEBIT	236	DEBIT	901	SMS Charges
+VM-BOBTXN-S	Rs.300.00 Dr. from A/C XXXXXX2211 and Cr. to swiggy@icici. Ref:633199990000. AvlBal:Rs8800.00(2026:11:27 13:01:22). Not you? Call 18005700-BOB	DEBIT	300	DEBIT	2211	swiggy@icici
+VM-YESBNK-S	INR 650.00 debited from YES BANK A/c XX9900 on 26-11-2026 at RELIANCE FRESH via POS. Avl Bal INR 12,000.00	DEBIT	650	DEBIT	9900	RELIANCE FRESH
+VM-HDFCBK-S	Rs. 5000.00 has been transferred from your a/c **1234 to your own a/c **8899 (Self transfer) Ref 633111112222	DEBIT	5000	DEBIT	1234	
+VM-HDFCBK-S	Rs.5000.00 credited to HDFC Bank A/c XX8899 on 27-11-26 from VPA deep@okhdfcbank (UPI 633111112222)	CREDIT	5000	CREDIT	8899	deep@okhdfcbank
+AD-AMEXIN-T	Alert: You've spent INR 4,560.00 on your AMEX card ** 31009 at TAJ HOTELS on 21 November 2026 at 08:40 PM IST.	DEBIT	4560	DEBIT	1009	TAJ
+VM-HDFCBK-T	Rs.25.00 debited from a/c **1234 on 27-11-26 to VPA paytmqr281005050101@paytm (UPI Ref No 633123450000).	DEBIT	25	DEBIT	1234	paytmqr
+VM-ICICIT-S	Dear Customer, your ICICI Bank Credit Card XX4321 statement is generated. Total amount due: INR 18,250.50, Minimum amount due: INR 910.00, Due date: 05-Dec-26.	CARD_STATEMENT	18250.50		4321	
+VM-SBICRD-T	Payment due reminder: Rs.24,580.00 is due on your SBI Card ending 2468 on 10/12/26. Please pay to avoid late fee.	PAYMENT_DUE_REMINDER	24580		2468	
+VM-HDFCBK-S	Cashback of Rs.150.00 has been credited to your HDFC Bank Credit Card ending 5678 on 26-11-26	CREDIT	150	CREDIT	5678	
