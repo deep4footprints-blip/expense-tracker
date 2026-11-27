@@ -37,6 +37,8 @@ object Senders {
         "APAY" to "Amazon Pay", "PHONPE" to "PhonePe", "GPAY" to "Google Pay", "CRED" to "CRED",
         "MOBIKW" to "MobiKwik", "NSDLPB" to "NSDL Payments Bank", "EQUITS" to "Equitas", "UJJIVN" to "Ujjivan",
         "BANDHN" to "Bandhan Bank", "KVB" to "Karur Vysya", "CUB" to "City Union Bank", "SIB" to "South Indian Bank",
+        "JTEDGE" to "Jupiter Edge (CSB)", "JPTR" to "Jupiter", "JUPTR" to "Jupiter", "PAYZAP" to "PayZapp", "SBMSMS" to "SBI",
+        "SCAPIA" to "Scapia (Federal)", "FEDSCP" to "Scapia (Federal)",
     )
 
     fun institutionFor(id: SenderId): String? {
@@ -46,5 +48,17 @@ object Senders {
     }
 
     /** Institutions that only issue credit cards: their card spends are always credit-card spends. */
-    val cardOnlyIssuers = setOf("SBI Card", "American Express", "OneCard", "BOBCARD", "slice")
+    val cardOnlyIssuers = setOf("SBI Card", "American Express", "OneCard", "BOBCARD", "slice", "Jupiter Edge (CSB)", "Scapia (Federal)")
+
+    /**
+     * Senders whose messages are never ledger rows: exchanges, depositories, merchants, apps, telcos, EPFO.
+     * Their money mentions are trade confirmations, order notes, promos or balances, and the real money movement
+     * arrives separately from your bank. Counting them would double count. Seeded from your census.
+     */
+    private val infoHeaders = setOf(
+        "NSESMS", "NSETRA", "NSEIPO", "BSELTD", "BSESMS", "CDSLTX", "CDSLEV", "NSDLCA", "NSDLTX", "KOTAKN", "KOTAKS", "ZERODH", "GROWWI", "UPSTOX",
+        "ZOMATO", "SWIGGY", "BIGBKT", "ZEPTON", "ZEPTO", "GROFRS", "BLNKIT", "FLPKRT", "AMAZON", "MYNTRA", "AIRTEL", "AIRINF", "JIOPAY", "JIOINF",
+        "HOWZAT", "MPLPRO", "JNGRMY", "DREAM1", "NBHOME", "EPFOHO", "UIDAI",
+    )
+    fun isInfoSender(id: SenderId): Boolean = id.header in infoHeaders
 }

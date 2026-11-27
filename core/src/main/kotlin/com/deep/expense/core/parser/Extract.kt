@@ -49,7 +49,7 @@ object Extract {
     private val labelled = { labels: String -> Regex("(?i)(?:$labels)[\\s.:-]*(?:is|of)?[\\s.:-]*(?:rs\\.?|inr|₹)?\\s*(-?)$NUM") }
     private val balanceRe = labelled("avl\\.?\\s*bal(?:ance)?|avail(?:able)?\\.?\\s*bal(?:ance)?|a/c\\s*bal(?:ance)?|balance\\s*(?:is|:)|bal\\s*:|clr\\s*bal|net\\s*avbl\\s*bal")
     private val limitRe = labelled("avl\\.?\\s*(?:lmt|limit)|avail(?:able)?\\.?\\s*(?:credit\\s*)?(?:lmt|limit)|available\\s*credit\\s*limit")
-    private val totalDueRe = labelled("total\\s*(?:amt\\.?|amount)?\\s*due|total\\s*outstanding|tad")
+    private val totalDueRe = labelled("total\\s*(?:amt\\.?|amount)?\\s*due|total\\s*outstanding|tad|amt\\.?\\s*due|amount\\s*due")
     private val minDueRe = labelled("min(?:imum)?\\.?\\s*(?:amt\\.?|amount)?\\s*due|mad")
 
     private fun signed(m: MatchResult?): Paise? = m?.let { r ->
@@ -108,7 +108,7 @@ object Extract {
                 val g = m.groupValues
                 val (y, mo, d) = when (kind) {
                     "ymd" -> Triple(g[1].toInt(), g[2].toInt(), g[3].toInt())
-                    "dmy" -> Triple(year(g[3]), g[2].toInt(), g[1].toInt())
+                    "dmy" -> if (g[2].toInt() > 12 && g[1].toInt() <= 12) Triple(year(g[3]), g[1].toInt(), g[2].toInt()) else Triple(year(g[3]), g[2].toInt(), g[1].toInt())
                     else -> Triple(year(g[3]), months[g[2].lowercase().take(4).let { if (it == "sept") it else it.take(3) }] ?: continue, g[1].toInt())
                 }
                 if (mo !in 1..12 || d !in 1..31) continue
@@ -136,6 +136,9 @@ object Extract {
     // --- Counterparty ------------------------------------------------------------------------
     private val stop = "(?=\\s+on\\s|\\s+(?:has|have|is|was|will)\\s|\\s+dt\\b|\\s+ref|\\s+upi|\\s+avl|\\s+avail|\\s+info|\\s+txn|\\s+not\\s+you|\\s+if\\s|\\s+call|\\s+bal|\\s+using|\\s+via|\\s+from\\s|\\s+\\(|[.;,]\\s|[.;]$|\\s+-|\\s+\\d{1,2}[-/]|$)"
     private val cpRes = listOf(
+        Regex("(?i)\\bpayment (?:for|to)\\s+(.+?)(?=\\s+with\\s+reference|\\s+initiated|\\s+ref\\b)"),
+        Regex("(?i)\\bfvg\\s+(.+?)\\s+for\\s+(?:rs|inr)"),
+        Regex("(?i)\\bw/d@\\s*([A-Za-z]+)"),
         Regex("(?i)\\bupi/(?:p2[ampx]|dr|cr)/[0-9]+/([^/\\n]{2,40})"),
         Regex("(?i)\\b(?:imps|neft|rtgs)/(?:dr|cr|p2a)?/?[A-Za-z0-9]*/([A-Za-z][^/\\n]{1,40})"),
         Regex("(?i)\\binfo[:\\s-]+(?:upi[/-])?([A-Za-z][^.\\n]{1,40}?)$stop"),
@@ -163,7 +166,7 @@ object Extract {
 
     fun channel(lower: String): Channel = when {
         "upi lite" in lower || "upilite" in lower -> Channel.UPI_LITE
-        Regex("\\b(atm|cash withdrawal|withdrawn at|cash wdl)\\b").containsMatchIn(lower) -> Channel.ATM
+        Regex("\\b(atm|cash withdrawal|withdrawn at|cash wdl)\\b|w/d@|atm\\b").containsMatchIn(lower) -> Channel.ATM
         Regex("\\b(nach|ecs|ach)\\b").containsMatchIn(lower) -> Channel.NACH
         Regex("\\b(autopay|auto pay|e-mandate|emandate|standing instruction|recurring)\\b").containsMatchIn(lower) -> Channel.AUTOPAY
         Regex("\\b(upi|vpa)\\b").containsMatchIn(lower) || vpaRe.containsMatchIn(lower) -> Channel.UPI

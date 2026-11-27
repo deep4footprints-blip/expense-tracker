@@ -9,7 +9,7 @@ import com.deep.expense.core.model.SenderId
 
 /** Orchestrates classify -> template -> generic fallback. Pure and deterministic (B1-B5, B8). */
 object SmsParser {
-    const val VERSION = 3
+    const val VERSION = 4
     const val REVIEW_THRESHOLD = 0.6f
 
     private val bodyInstitutions = listOf(
@@ -25,7 +25,7 @@ object SmsParser {
         val lower = body.lowercase()
         val institution = Senders.institutionFor(sender) ?: bodyInstitutions.firstOrNull { it.first in lower }?.second
         val type = Classifier.classify(sender, body)
-        if (type == MsgType.OTP || type == MsgType.PROMO) return ParsedMessage(type, institution = institution, confidence = 1f, parserId = "classifier.v$VERSION")
+        if (type == MsgType.OTP || type == MsgType.PROMO || type == MsgType.INFO) return ParsedMessage(type, institution = institution, confidence = 1f, parserId = "classifier.v$VERSION")
         if (type == MsgType.UNKNOWN) return ParsedMessage(type, institution = institution, confidence = 0f, parserId = "none")
 
         val wantDir = when (type) {
@@ -55,7 +55,7 @@ object SmsParser {
             cardSpend = tpl.cardSpend
             parserId = tpl.id
         }
-        if (amount == null) amount = if (type == MsgType.CARD_STATEMENT) Extract.totalDue(body) ?: Extract.amount(body) else Extract.amount(body)
+        if (amount == null) amount = if (type == MsgType.CARD_STATEMENT || type == MsgType.PAYMENT_DUE_REMINDER) Extract.totalDue(body) ?: Extract.amount(body) else Extract.amount(body)
         if (acct == null) acct = Extract.accountLast4(body)
         if (cp == null && type != MsgType.CARD_STATEMENT && type != MsgType.PAYMENT_DUE_REMINDER) cp = Extract.counterparty(body)
         if (ref == null) ref = Extract.refNo(body)
@@ -81,12 +81,12 @@ object SmsParser {
         }
 
         confidence = if (tpl != null) 0.95f else {
-            var c = 0.45f
+            var c = 0.5f
             if (acct != null) c += 0.12f
             if (cp != null) c += 0.12f
             if (dateFromBody != null) c += 0.08f
             if (ref != null) c += 0.05f
-            if (institution != null) c += 0.05f
+            if (institution != null) c += 0.1f
             minOf(c, 0.85f)
         }
         if (amount == null && type.isMoneyMovement) confidence = 0.2f

@@ -26,6 +26,7 @@ object Census {
             val sid = Senders.normalise(list.first().sender)
             var withAmt = 0; var fin = 0; var parsed = 0
             val samples = mutableListOf<String>()
+            val failSamples = mutableListOf<String>()
             val suffixes = sortedSetOf<Char>()
             for (m in list) {
                 val s = Senders.normalise(m.sender)
@@ -34,11 +35,14 @@ object Census {
                 if (Classifier.looksFinancial(s, m.body)) {
                     fin++
                     val p = SmsParser.parse(m.sender, m.body, m.receivedAt)
-                    if (p.type != MsgType.UNKNOWN && p.amount != null && p.confidence >= SmsParser.REVIEW_THRESHOLD) parsed++
-                    if (samples.size < sampleCount) samples += redact(m.body)
+                    val ok = p.type != MsgType.UNKNOWN && p.amount != null && p.confidence >= SmsParser.REVIEW_THRESHOLD
+                    if (ok) parsed++
+                    // v2: failures first, so the export shows exactly what to fix
+                    if (!ok && failSamples.size < sampleCount) failSamples += "[UNPARSED ${p.type}] " + redact(m.body)
+                    else if (ok && samples.size < sampleCount) samples += redact(m.body)
                 }
             }
-            CensusRow(h, Senders.institutionFor(sid), suffixes.joinToString(""), list.size, withAmt, fin, parsed, samples)
+            CensusRow(h, Senders.institutionFor(sid), suffixes.joinToString(""), list.size, withAmt, fin, parsed, (failSamples + samples).take(sampleCount * 2))
         }.filter { Senders.isBusiness(Senders.normalise(it.header)) }
             .sortedWith(compareByDescending<CensusRow> { it.financial }.thenByDescending { it.count })
     }

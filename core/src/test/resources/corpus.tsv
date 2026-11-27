@@ -44,3 +44,27 @@ VM-HDFCBK-T	Rs.25.00 debited from a/c **1234 on 27-11-26 to VPA paytmqr281005050
 VM-ICICIT-S	Dear Customer, your ICICI Bank Credit Card XX4321 statement is generated. Total amount due: INR 18,250.50, Minimum amount due: INR 910.00, Due date: 05-Dec-26.	CARD_STATEMENT	18250.50		4321	
 VM-SBICRD-T	Payment due reminder: Rs.24,580.00 is due on your SBI Card ending 2468 on 10/12/26. Please pay to avoid late fee.	PAYMENT_DUE_REMINDER	24580		2468	
 VM-HDFCBK-S	Cashback of Rs.150.00 has been credited to your HDFC Bank Credit Card ending 5678 on 26-11-26	CREDIT	150	CREDIT	5678	
+# --- From the user's sender census (redacted; names replaced) ---
+VM-JTEDGE-S	Rs 628.00 debited from your Edge CSB Bank RuPay Credit Card ending 1966 on 12/14/23, 7:08 PM - (UPI Ref no. 633100001111). Thanks for using the Jupiter app.	DEBIT	628	DEBIT	1966	
+VM-HDFCBK-S	You've spent Rs.250 On HDFC Bank CREDIT Card xx1234 At CRED7096000 On 2022-10-27:22:00:56 Avl bal: Rs.99999 Curr O/s: Rs.250 Not you?Call 18002586161	DEBIT	250	DEBIT	1234	CRED
+VM-HDFCBK-S	DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 2.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING 1770 THROUGH NEFT or RTGS ON 27-10-2022.YOUR AVAILABLE LIMIT IS RS. 99999.00	CARD_PAYMENT_RECEIVED	2	CREDIT	1770	
+VM-AUBANK-S	Payment Received! Payment of INR 25000.00 has been received for your Savings A/c with us - AU Bank	CREDIT	25000	CREDIT		
+VM-AUBANK-S	Alert! Your AU Bank A/c No. XX1234 has been debited with INR 177.00 on 24-AUG-2021 towards Debit Card Fee FY21'22 XX1234. Available Balance is INR 99,823.00. - AU Bank	DEBIT	177	DEBIT	1234	
+VM-ATMSBI-S	Rs5100w/d@BOBATM 1FNBAR78fm A/cx7906 on10Jun20Txn#016217005309Avlbal Rs84444If not w/d,fwd this SMS to9223008333/call1800111109 to block card	DEBIT	5100	DEBIT	7906	
+VM-BOBTXN-S	Chq.No. 10 fvg RAMESH KUMAR for Rs.50000 on A/C no. ...3391 recd in Dr.Clg on 29-10-20.Contact your branch in case of any discrepancy.	DEBIT	50000	DEBIT	3391	RAMESH KUMAR
+VM-AIRBNK-S	Rs. 490.0 payment for Maharashtra State Electricity Distbn Co Ltd with reference 999999999999 Initiated on 05-11-2024, is successful Txn ID is 999999999999999 Airtel Payments Bank	DEBIT	490	DEBIT		Maharashtra State Electricity
+VM-PAYZAP-S	Debited: Rs50 from PayZapp Wallet on Date&time:28-01-2025 06:49:50 Balance: Rs50 Not you?  https://hdfcbk.io/HDFCBK/s/1K0ywPER or SMS BLOCKPZW to 9999999	DEBIT	50	DEBIT		
+VM-ONJPTR-S	Hi Asha,  ₹500.0 was credited to your Jupiter account xxxx1234 on Jun 01, 2022. Happy Banking!	CREDIT	500	CREDIT	1234	
+VM-RBLCRD-S	Hi, We have received a payment of INR 353.00 towards your Edition Classic Card (XXXX45) on Oct 01, 2022. RBL Bank	CARD_PAYMENT_RECEIVED	353	CREDIT		
+VM-NSESMS-S	Your Stock broker ZERODHA BROKING LIMITED reported your fund balance Rs.98794.4 & securities balance 18.0 as on end of OCT-20 . Balances do not cover your bank, DP & PMS balance with broking entity.	INFO				
+VM-NSETRA-S	Dear GODXXXXX9C,Your traded value for 15-JUL-20 CM Rs 73992.2 Check your registered email. For details contact broker.	INFO				
+VM-KOTAKN-S	Dear User, your order to Sell 50 quantity of BANKNIFTY22D1543300PE has been completely traded at Rs.5.95. Kotak Securities	INFO				
+VM-KOTAKS-S	Client: YIZ6O, Rs.99999.58 is total amount payable to you at the end of date 24/03/23. This includes all trades till 24/03/23 and derivative margins of Rs.35962.44 on open positions.	INFO				
+VM-CDSLTX-S	CDSL: Debit in a/c *99999999 for 30-TATA MOTORS-EQ RS2/- on 12AUG	INFO				
+VM-YESBNK-S	Dear Customer, IRCTCETICKETING has requested money from you on your SUPERMONEY app. On approving the request, Rs.1124.05 will be debited from account. Regards, YES BANK.	INFO				
+VM-YESBNK-S	Dear Customer, a cooling period limit of Rs. 5,000 is applicable for the first 24 hours. A UPI PIN is used for making payments and money gets deducted if the UPI PIN is used.	INFO				
+VM-ICICIT-S	Congrats! You can increase the limit on ICICI Bank Credit Card XX1234 from Rs 99999.00 to Rs 99999 for free. SMS CRLIM 5007 to 9999999. T&Cs.	PROMO				
+VM-ZOMATO-S	We have initiated a refund against your order (id: 9999999999) on Zomato Order. Refund of Rs 335.29 is initiated. It will reflect in your account within 7 working days.	INFO				
+VM-BIGBKT-S	Dear Asha, Your payment of Rs 940 is successful.  Regards, Team bigbasket	INFO				
+VM-EPFOHO-S	Dear 999999999999, your passbook balance against PYBOM17478300000010256 is Rs. 2,350/-. Contribution of Rs. 2,350/- for due month 999999 has been received.	INFO				
+VM-HDFCBN-S	Dear Customer, Amt Due Rs.2306 on HDFC Bank Card X1770? Pay with PayZapp, your safe Bank zone.	PAYMENT_DUE_REMINDER	2306		1770	

@@ -14,6 +14,7 @@ object Build {
     fun accountKey(institution: String?, last4: String?, type: AccountType): String? = when (type) {
         AccountType.UPI_LITE -> "upilite"
         AccountType.CASH -> "cash"
+        AccountType.WALLET -> "${institution ?: "Wallet"}:wallet"
         else -> if (last4 != null) "${institution ?: "Unknown"}:$last4" else null
     }
 
