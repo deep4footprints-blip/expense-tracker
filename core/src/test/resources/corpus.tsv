@@ -99,3 +99,16 @@ VM-ICICIT-S	Dear Customer, The credit limit for your ICICI Bank Credit Card 4315
 VM-WINZOG-S	Rs.500 cashback and Rs.10 free tickets credited in your WinZO wallet! Hurry! Special Offer expires soon Download WinZO app	INFO				
 VM-ZRODHA-S	Your Payout request for Rs.99999.0 from your Zerodha Equity a/c (JV8056) has been processed. Funds should show up in your bank a/c before 12 PM, 27/01/2021	INFO				
 VM-YESBNK-S	Based on your YES BANK Credit Card usage, you can convert your current outstanding of Rs. 11,615.14 into EMI. Complete Now: ccybl.in/x -YES BANK LTD	PROMO				
+# --- census v3: multi-line layouts (\n = real line break) and AutoPay ---
+VM-AXISBK-S	Debit INR 99999.34\nAxis Bank A/c XX1234\n11-08-26 09:06:55\nNBSM/999999999/FINVASIA SE\nWhatsApp BAL to 999999999999\nNot You? SMS BLOCKALL Cust ID	DEBIT	99999.34	DEBIT	1234	FINVASIA
+VM-AXISBK-S	Debit INR 236.00\nAxis Bank A/c XX1234\n06-10-26 09:57:17\nDr Card Charges GST ANNUAL\nWhatsApp BAL to 999999999999\nQuery? Call 99999999999	DEBIT	236	DEBIT	1234	Dr Card Charges
+VM-AXISBK-S	Spent\nCard no. XX1234\nINR 122\n02-10-21\nBundl techn\nAvl Lmt INR 99999\nSMS BLOCK (Last 4 digits of Card) to 999999999999, if not you-Axis Bank	DEBIT	122	DEBIT	1234	Bundl techn
+VM-AXISBK-S	Credit INR 5000.00\nAxis Bank A/c XX1234\n12-10-26 10:00:01\nUPI/P2A/633100001111/AMIT VERMA\nWhatsApp BAL to 999999999999	CREDIT	5000	CREDIT	1234	AMIT VERMA
+VM-AIRBNK-S	Rs. 490.0 payment for Maharashtra State Electricity Distbn Co Ltd\nwith reference 999999999999\nInitiated on 05-11-2024, is successful\nTxn ID is 999999999999999\nAirtel Payments Bank	DEBIT	490	DEBIT		Maharashtra State Electricity
+VM-HDFCBK-S	AutoPay (E-mandate) Success!\nFor NETFLIX  Txn Amt:INR199.00\nDt:11/02/2025\nVia:HDFC Bank CC 7485\nSI Hub ID: XcuyMFCMSR\nTnC	DEBIT	199	DEBIT	7485	NETFLIX
+VM-HDFCBK-S	Alert! HDFC Bank A/c XXXX1234 Avg. bal. maintained as on 11-APR-25: Rs 0\nAvoid non-maintenance charges by maintaining Avg. bal. of Rs 10000 in MAY-2025	INFO				
+VM-YESBNK-S	Alert: To complete disbursal of INR 5,00,000.00 on YES BANK Credit Card ending 4707, please confirm your tenure. Proceed: ccybl.in/x -YES BANK LTD	PROMO				
+VM-ICICIT-S	Manage spends effectively by increasing the limit on ICICI Bank Credit Card XX1234 from Rs190000 to Rs332000. SMS CRLIM 5015 to 9999999 to raise the limit	PROMO				
+VM-AXISBK-S	Your overall fund transfer limit has been reduced to INR 50,000. Limit can be increased after 1 Day. For any queries, call us on 99999999999 (Toll Free) - Axis Bank	INFO				
+VM-INDUSB-S	Important: Proceed to convert outstanding INR 5788 on Credit Card xx1234 to Easy EMIs. Confirm now https://inbl.in/x - IndusInd Bank	PROMO				
+VM-AUBANK-S	Dear Customer,\nBuy your grocery essentials from BigBasket & get Rs.300 Off with AU Debit or Credit Cards. https://m.aubk.in/x T&Cs - AU Bank	PROMO				

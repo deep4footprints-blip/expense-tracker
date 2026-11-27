@@ -8,12 +8,12 @@ object Classifier {
     private fun r(p: String) = Regex(p, RegexOption.IGNORE_CASE)
 
     /** Not a money movement on your account: trades, depository moves, balances reported by brokers, data usage, applications, collect requests. */
-    private val info = r("(stock broker|traded value|securities balance|fund balance|order to (buy|sell)|has been (completely |partially )?traded|\\bcdsl\\b|\\bnsdl\\b|contract note|payable to you|receivable from you|derivative margin|margin (shortfall|obligation)|\\bdemat\\b|data balance|gb data|of your [0-9.]+ ?gb|recharge plans|thank you for applying|welcome to|txn limit|transaction limit|cooling period|has requested money|collect request|refund (of rs\\.? ?[0-9,.]+ )?(is |has been )?initiated|initiated a refund|passbook balance|contribution of|hold for (rs\\.?|inr)|has been blocked against application|\\basba\\b|neu ?coins|supercoins|reward points (credited|earned)|has requested (rs|inr)|payout (request )?(of|for)|processed to your source account|deposit a/c .{0,30}(is opened|will mature|has matured)|will mature on|(credit|spend) limit .{0,60}(changed|is inr|is rs)|total credit limit|positive pay|plan for .{0,20} expires|expires (in \\d+ days|soon|tomorrow)|lounge access|postpaid account|postpe account|simpl account|bonus is credited|free tickets|cash bonus)")
+    private val info = r("(stock broker|traded value|securities balance|fund balance|order to (buy|sell)|has been (completely |partially )?traded|\\bcdsl\\b|\\bnsdl\\b|contract note|payable to you|receivable from you|derivative margin|margin (shortfall|obligation)|\\bdemat\\b|data balance|gb data|of your [0-9.]+ ?gb|recharge plans|thank you for applying|welcome to|txn limit|transaction limit|cooling period|has requested money|collect request|refund (of rs\\.? ?[0-9,.]+ )?(is |has been )?initiated|initiated a refund|passbook balance|contribution of|hold for (rs\\.?|inr)|has been blocked against application|\\basba\\b|neu ?coins|supercoins|reward points (credited|earned)|has requested (rs|inr)|payout (request )?(of|for)|processed to your source account|deposit a/c .{0,30}(is opened|will mature|has matured)|will mature on|(credit|spend) limit .{0,60}(changed|is inr|is rs)|total credit limit|positive pay|plan for .{0,20} expires|expires (in \\d+ days|soon|tomorrow)|lounge access|postpaid account|postpe account|simpl account|bonus is credited|free tickets|cash bonus|avg\\.? ?bal\\.? maintained|fund transfer limit|limit has been (temporarily )?(revised|reduced|modified|enhanced)|rummy account|average balance maintained)")
     /** Ledger rows only come from banks, cards and wallets. Unknown senders must at least talk about an account. */
     private val accountLanguage = r("a/c|acct|account|card (no|ending|xx)|card\\s*[x*]|wallet|upi ref|\\bvpa\\b|avl\\.? ?bal|available balance|updated balance|balance is")
     private val otp = r("\\b(otp|one[- ]time password|verification code|security code|auth(?:entication)? code|\\bcode is\\b)")
     private val movedPast = r("\\b(debited|credited|spent|withdrawn|deducted|sent|received|paid|transferred|deposited|reversed|refunded)\\b")
-    private val promo = r("\\b(congrats|you can convert|you can increase|avail easyemi|deal now|you will regret|welcome voucher|get your [a-z]+ now|offer of the day|special offer|use (your )?(exclusive )?code|increase the limit|increase (your )?credit limit|missed call|convert (it )?into emis?|access to funds|require consent|tenure selection|gift voucher|welcome bonus|claim now|download now|invest (now|in)|can be credited|offer|apply now|pre[- ]?approved|eligible for|upgrade|limited period|hurry|congratulations|you have won|click here|t&c|lowest|exclusive|reward points? (worth|expir)|get up to|avail now|loan of up ?to|instant loan|special rate)\\b")
+    private val promo = r("\\b(congrats|convert outstanding|easy emis?|activate now|welcome gift|rs\\.? ?[0-9,]+ off\\b|flat (rs\\.? ?)?[0-9,]+ off|off (with|on|using)|who says no|zero cost|last day to use|you can convert|confirm your tenure|complete disbursal|increasing the limit|raise the limit|you can increase|avail easyemi|deal now|you will regret|welcome voucher|get your [a-z]+ now|offer of the day|special offer|use (your )?(exclusive )?code|increase the limit|increase (your )?credit limit|missed call|convert (it )?into emis?|access to funds|require consent|tenure selection|gift voucher|welcome bonus|claim now|download now|invest (now|in)|can be credited|offer|apply now|pre[- ]?approved|eligible for|upgrade|limited period|hurry|congratulations|you have won|click here|t&c|lowest|exclusive|reward points? (worth|expir)|get up to|avail now|loan of up ?to|instant loan|special rate)\\b")
     private val strongPromo = r("(can be credited|could be credited|welcome bonus|download now|claim now|& claim|apply now|pre[- ]?approved)")
     private val failed = r("\\b(failed|declined|unsuccessful|could not be (processed|completed)|not been processed|was not (successful|processed)|rejected|insufficient (balance|funds)|txn (has )?failed|transaction failed|incorrect pin|blocked due)\\b")
     private val reversal = r("\\b(reversed|reversal|has been reverted|re-credited|recredited)\\b")
@@ -29,15 +29,15 @@ object Classifier {
     private val lite = r("\\bupi ?lite\\b")
     private val liteLoad = r("\\b(added|loaded|load|top ?-?up|topped up)\\b")
     private val emiConv = r("(converted (in)?to (an )?emi|emi conversion|emi (has been|is) (booked|created)|emi request)")
-    private val debitWords = r("w/d|tx#\\S* for (rs|inr)|recd in dr\\.? ?clg|\\bpayment for .{2,160}? (is )?successful|\\b(debited|spent|withdrawn|sent|paid|purchase|transferred|deducted|used (at|for|on)|charged|debit of|dr\\.? (of|for)|txn of|transaction of|payment of|withdrawal)\\b|\\bdr\\.?\\s+(from|to)\\b")
-    private val creditWords = r("\\b(credited|received|deposited|added to|cr\\.? (of|for)|credit of)\\b|\\bcr\\.?\\s+(to|in)\\b")
+    private val debitWords = r("^\\s*debit\\b|^\\s*spent\\b|autopay .{0,25}success|\\btxn amt|w/d|tx#\\S* for (rs|inr)|recd in dr\\.? ?clg|\\bpayment for .{2,160}? (is )?successful|\\b(debited|spent|withdrawn|sent|paid|purchase|transferred|deducted|used (at|for|on)|charged|debit of|dr\\.? (of|for)|txn of|transaction of|payment of|withdrawal)\\b|\\bdr\\.?\\s+(from|to)\\b")
+    private val creditWords = r("^\\s*credit (inr|rs)|\\b(credited|received|deposited|added to|cr\\.? (of|for)|credit of)\\b|\\bcr\\.?\\s+(to|in)\\b")
     private val balanceOnly = r("\\b(avl\\.? bal|available bal(ance)?|a/c bal|balance (in|of|is))\\b")
 
     private val bankNames = r("\\b(hdfc|icici|axis|kotak|sbi|state bank|yes bank|indusind|idfc|federal|rbl|au bank|bank of baroda|canara|union bank|pnb|jupiter|paytm|amazon pay|phonepe|airtel payments)\\b")
     private fun knownInBody(b: String) = bankNames.containsMatchIn(b) && Regex("(?i)\\b(debited|credited|spent|card|a/c)\\b").containsMatchIn(b)
 
     fun classify(sender: SenderId, body: String): MsgType {
-        val b = body
+        val b = SmsParser.flatten(body)
         if (otp.containsMatchIn(b) && Regex("\\b\\d{4,8}\\b").containsMatchIn(b) && !movedPast.containsMatchIn(b)) return MsgType.OTP
         if (Senders.isInfoSender(sender) || info.containsMatchIn(b)) return MsgType.INFO
         if (Senders.isBusiness(sender) && Senders.institutionFor(sender) == null && !accountLanguage.containsMatchIn(b) && !knownInBody(b)) return MsgType.INFO
@@ -47,6 +47,7 @@ object Classifier {
         if (mandate.containsMatchIn(b) && future.containsMatchIn(b)) return MsgType.MANDATE_PREDEBIT
         if (future.containsMatchIn(b) && Extract.hasAmount(b) && !movedPast.containsMatchIn(future.replace(b, " "))) return MsgType.MANDATE_PREDEBIT
         if (mandate.containsMatchIn(b) && revoked.containsMatchIn(b)) return MsgType.MANDATE_REVOKED
+        if (Regex("(?i)autopay .{0,25}success|txn amt").containsMatchIn(b) && Extract.hasAmount(b)) return MsgType.DEBIT
         if (mandate.containsMatchIn(b) && registered.containsMatchIn(b) && !Regex("(?i)\\b(debited|deducted)\\b").containsMatchIn(b)) return MsgType.MANDATE_REGISTERED
 
         if (failed.containsMatchIn(b)) return MsgType.FAILED
@@ -77,7 +78,8 @@ object Classifier {
     }
 
     /** Coverage metric: does this look like a money message at all (so it should have been parsed)? */
-    fun looksFinancial(sender: SenderId, body: String): Boolean {
+    fun looksFinancial(sender: SenderId, raw: String): Boolean {
+        val body = SmsParser.flatten(raw)
         if (!Senders.isBusiness(sender) || sender.isPromotional) return false
         if (!Extract.hasAmount(body)) return false
         val t = classify(sender, body)

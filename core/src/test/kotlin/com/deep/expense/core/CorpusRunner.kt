@@ -8,7 +8,7 @@ import java.io.File
 
 /**
  * B7: golden-corpus runner. corpus.tsv columns:
- *   sender | body | type | amount_rupees | direction | last4 | counterparty_contains
+*   sender | body (use \\n for line breaks) | type | amount_rupees | direction | last4 | counterparty_contains
  * Empty expected cells are not checked. Lines starting with # are comments.
  * Every parse bug you find should become a line here BEFORE the fix.
  */
@@ -27,7 +27,8 @@ object CorpusRunner {
             val c = line.split('\t')
             if (c.size < 3) { fails += "line ${n + 1}: malformed"; continue }
             total++
-            val p = SmsParser.parse(c[0], c[1], received)
+            val body = c[1].replace("\\n", "\n")   // corpus keeps real line breaks as \n
+            val p = SmsParser.parse(c[0], body, received)
             val errs = mutableListOf<String>()
             val expType = MsgType.valueOf(c[2].trim())
             if (p.type != expType) errs += "type=${p.type} want $expType"

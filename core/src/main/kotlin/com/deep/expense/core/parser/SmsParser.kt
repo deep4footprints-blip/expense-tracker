@@ -9,7 +9,7 @@ import com.deep.expense.core.model.SenderId
 
 /** Orchestrates classify -> template -> generic fallback. Pure and deterministic (B1-B5, B8). */
 object SmsParser {
-    const val VERSION = 5
+    const val VERSION = 6
     const val REVIEW_THRESHOLD = 0.6f
 
     private val bodyInstitutions = listOf(
@@ -21,7 +21,24 @@ object SmsParser {
         "edge csb" to "Jupiter Edge (CSB)", "jupiter" to "Jupiter", "payzapp" to "PayZapp", "rbl" to "RBL Bank", "indusind credit card" to "IndusInd Bank",
     )
 
-    fun parse(senderRaw: String, body: String, receivedAt: Long): ParsedMessage {
+    /** Real SMS contain line breaks; every break becomes a sentence boundary so single-line patterns still work. */
+    private val continues = Regex("(?i)(\\b(for|to|of|at|from|by|in|on|with|via|and|towards|the|your|is|has|been|a)|[,:&/-])$")
+    fun flatten(raw: String): String {
+        val lines = raw.replace("\r", "").split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.size <= 1) return lines.firstOrNull() ?: ""
+        val sb = StringBuilder(lines[0])
+        for (i in 1 until lines.size) {
+            val prev = lines[i - 1]; val cur = lines[i]
+            // mid-sentence break ("payment for⏎Maharashtra") continues; a fresh capitalised line is a new sentence
+            val glue = if (continues.containsMatchIn(prev) || cur.first().isLowerCase() || prev.endsWith('.')) " " else ". "
+            sb.append(glue).append(cur)
+        }
+        return sb.toString()
+    }
+
+    fun parse(senderRaw: String, rawBody: String, receivedAt: Long): ParsedMessage {
+        val lines = rawBody.replace("\r", "").split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        val body = flatten(rawBody)
         val sender = Senders.normalise(senderRaw)
         val lower = body.lowercase()
         val type = Classifier.classify(sender, body)
@@ -47,9 +64,12 @@ object SmsParser {
         var ref: String? = null
         var cardSpend = false
 
-        val tpl = if (wantDir != null) Templates.all.firstOrNull { t ->
+        MultiLine.match(lines)?.let { ml ->
+            if (wantDir == null || ml.direction == wantDir) { amount = ml.amount; acct = ml.last4; cp = ml.counterparty; parserId = ml.id; cardSpend = ml.card }
+        }
+        val tpl = if (parserId.startsWith("multiline") || wantDir == null) null else Templates.all.firstOrNull { t ->
             t.direction == wantDir && (t.institution == null || t.institution == institution) && t.regex.containsMatchIn(body)
-        } else null
+        }
         if (tpl != null) {
             val m = tpl.regex.find(body)!!
             amount = m.groups["amt"]?.value?.let { Extract.toPaise(it) }
@@ -71,7 +91,7 @@ object SmsParser {
         val isCreditCard = when {
             type == MsgType.CARD_STATEMENT || type == MsgType.CARD_PAYMENT_RECEIVED || type == MsgType.EMI_CONVERSION -> true
             institution in Senders.cardOnlyIssuers -> true
-            "credit card" in lower -> true
+            "credit card" in lower || Regex("\\bcc\\s*[x*]*\\d{4}\\b").containsMatchIn(lower) -> true
             "debit card" in lower -> false
             (cardSpend || channel == Channel.CARD || channel == Channel.ECOM || channel == Channel.POS) && limit != null -> true
             cardSpend && bal == null -> true
@@ -84,7 +104,7 @@ object SmsParser {
             else -> AccountType.SAVINGS
         }
 
-        confidence = if (tpl != null) 0.95f else {
+        confidence = if (tpl != null || parserId.startsWith("multiline")) 0.95f else {
             var c = 0.5f
             if (acct != null) c += 0.12f
             if (cp != null) c += 0.12f

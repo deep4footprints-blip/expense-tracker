@@ -62,6 +62,7 @@ object Extract {
     fun minDue(body: String): Paise? = signed(minDueRe.find(body))
 
     private val acctRe = listOf(
+        Regex("(?i)\\bcc\\s*[x*]*([0-9]{4})\\b"),
         Regex("(?i)(?:a/c|acct|account|ac|a\\.c\\.?)\\s*(?:no\\.?|number|num)?\\s*(?:ending\\s*(?:with|in)?)?\\s*[:.\\-]?\\s*[x*#.]*\\s*([0-9]{3,6})\\b"),
         Regex("(?i)card\\s*(?:no\\.?|number)?\\s*(?:ending\\s*(?:with|in)?)?\\s*[:.\\-]?\\s*[x*#.]*\\s*([0-9]{4,5})\\b"),
         Regex("(?i)(?:ending|ending with|ending in)\\s*[x*]*([0-9]{4})\\b"),
@@ -136,6 +137,7 @@ object Extract {
     // --- Counterparty ------------------------------------------------------------------------
     private val stop = "(?=\\s+on\\s|\\s+(?:has|have|is|was|will)\\s|\\s+dt\\b|\\s+ref|\\s+upi|\\s+avl|\\s+avail|\\s+info|\\s+txn|\\s+not\\s+you|\\s+if\\s|\\s+call|\\s+bal|\\s+using|\\s+via|\\s+from\\s|\\s+\\(|[.;,]\\s|[.;]$|\\s+-|\\s+\\d{1,2}[-/]|$)"
     private val cpRes = listOf(
+        Regex("(?i)\\bfor\\s+([A-Za-z0-9][A-Za-z0-9 .&'*-]{1,40}?)\\s+txn amt"),
         Regex("(?i)\\bpayment (?:for|to)\\s+(.+?)(?=\\s+with\\s+reference|\\s+initiated|\\s+ref\\b)"),
         Regex("(?i)\\brefunded by\\s+(.+?)\\s{2,}"),
         Regex("(?i)\\brefunded by\\s+(.+?)\\s+on\\s"),
