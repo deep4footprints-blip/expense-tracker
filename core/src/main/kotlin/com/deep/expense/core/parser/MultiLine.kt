@@ -10,7 +10,7 @@ import com.deep.expense.core.model.Direction
 object MultiLine {
     data class Hit(val id: String, val direction: Direction, val amount: Long, val last4: String?, val counterparty: String?, val card: Boolean)
 
-    private val head = Regex("(?i)^(debit|credit|spent|received|sent|paid)\\b\\s*(?:(?:inr|rs\\.?|₹)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?))?$")
+    private val head = Regex("(?i)^(debit|credit|spent|received|sent|paid|txn)\\b\\s*(?:(?:inr|rs\\.?|₹)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?))?$")
     private val amountLine = Regex("(?i)^(?:inr|rs\\.?|₹)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)$")
     private val acctLine = Regex("(?i)(a/c|card no\\.?|card|account)\\s*[x*]*\\s*([0-9]{3,6})")
     private val dateLine = Regex("^\\d{1,2}[-/.][0-9A-Za-z]{1,3}[-/.]\\d{2,4}([ ,T]+\\d{1,2}:\\d{2}(:\\d{2})?)?$")
@@ -30,7 +30,8 @@ object MultiLine {
             if (amountLine.matches(l)) continue
             if (last4 == null) acctLine.find(l)?.let { m -> last4 = m.groupValues[2].takeLast(4); if (m.groupValues[1].lowercase().startsWith("card")) card = true; return@let }
             if (acctLine.containsMatchIn(l) || dateLine.matches(l) || footer.containsMatchIn(l)) continue
-            if (cp == null) cp = narration(l)
+            if (Regex("(?i)^(by upi|on \\d{1,2}[-/]\\d{1,2}|ref|upi ref)").containsMatchIn(l)) continue
+            if (cp == null) cp = narration(l.replace(Regex("(?i)^(at|to|towards|from)\\s+"), ""))
         }
         val a = amount ?: return null
         return Hit("multiline.${if (card) "card" else "acct"}.v1", dir, a, last4, cp, card)

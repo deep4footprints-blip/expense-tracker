@@ -112,3 +112,9 @@ VM-ICICIT-S	Manage spends effectively by increasing the limit on ICICI Bank Cred
 VM-AXISBK-S	Your overall fund transfer limit has been reduced to INR 50,000. Limit can be increased after 1 Day. For any queries, call us on 99999999999 (Toll Free) - Axis Bank	INFO				
 VM-INDUSB-S	Important: Proceed to convert outstanding INR 5788 on Credit Card xx1234 to Easy EMIs. Confirm now https://inbl.in/x - IndusInd Bank	PROMO				
 VM-AUBANK-S	Dear Customer,\nBuy your grocery essentials from BigBasket & get Rs.300 Off with AU Debit or Credit Cards. https://m.aubk.in/x T&Cs - AU Bank	PROMO				
+# --- census v4: HDFC RuPay credit card on UPI ---
+VM-HDFCBK-S	Txn Rs.231.00\nOn HDFC Bank Card 9294\nAt merchant@hdfcbank \nby UPI 633100001111\nOn 21-05\nNot You?\nCall 18002586161/SMS BLOCK CC 9294 to 7308080808\n	DEBIT	231	DEBIT	9294	merchant@hdfcbank
+VM-HDFCBK-S	Txn Rs.1190.00\nOn HDFC Bank Card 9294\nAt paytmqr281005050101@pty \nby UPI 633100002222\nOn 31-12\nNot You?\nCall 18002586161/SMS BLOCK CC 9294 to 7308080808\n	DEBIT	1190	DEBIT	9294	paytmqr
+VM-AUBANK-S	Dear Customer,\n500 Reward Points* for you! To qualify, spend Rs. 500 & more with AU Debit Card XX1234 today. Details https://m.aubk.in/x\n*T&Cs\n- AU Bank	PROMO				
+VM-YESBNK-S	The revised Credit Limit of your YES BANK Credit Card x4707 has been increased to Rs. 4,80,000.00.\n\nActivate New Limit: ccybl.in/x -YES BANK LTD	PROMO				
+VM-YESBNK-S	Reminder\nAuthorize the transfer of INR 5,00,000.00 to your YES BANK Credit Card 4707 by clicking here: ccybl.in/x -YES BANK-YES BANK LTD	PROMO				
