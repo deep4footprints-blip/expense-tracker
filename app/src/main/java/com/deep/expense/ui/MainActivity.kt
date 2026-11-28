@@ -13,6 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.rounded.SpaceDashboard
+import androidx.compose.material.icons.rounded.DonutLarge
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.EventNote
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
@@ -106,8 +111,9 @@ class MainActivity : FragmentActivity() {
 
 private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 private val tabs = listOf(
-    Tab("home", "Home", Icons.Default.Home), Tab("spends", "Spends", Icons.AutoMirrored.Filled.List),
-    Tab("accountsTab", "Accounts", Icons.Default.AccountBox), Tab("bills", "Bills", Icons.Default.DateRange), Tab("more", "More", Icons.Default.Menu),
+    Tab("home", "Home", androidx.compose.material.icons.Icons.Rounded.SpaceDashboard), Tab("spends", "Spends", androidx.compose.material.icons.Icons.Rounded.DonutLarge),
+    Tab("accountsTab", "Accounts", androidx.compose.material.icons.Icons.Rounded.AccountBalanceWallet), Tab("bills", "Bills", androidx.compose.material.icons.Icons.Rounded.EventNote),
+    Tab("more", "More", androidx.compose.material.icons.Icons.Rounded.GridView),
 )
 
 @Composable
@@ -131,7 +137,7 @@ fun Root(activity: MainActivity, openTxn: Long?, consumed: () -> Unit) {
                         else nav.navigate(t.route) { popUpTo("home") { inclusive = false }; launchSingleTop = true }
                     }
                 }, icon = { Icon(t.icon, t.label) }, label = { Text(t.label) },
-                    colors = NavigationBarItemDefaults.colors(indicatorColor = Palette.gold.copy(alpha = 0.12f), selectedIconColor = Palette.gold, selectedTextColor = Palette.gold,
+                    colors = NavigationBarItemDefaults.colors(indicatorColor = Palette.gold.copy(alpha = 0.22f), selectedIconColor = Palette.gold, selectedTextColor = Palette.gold,
                         unselectedIconColor = Palette.muted, unselectedTextColor = Palette.muted))
             }
         }

@@ -313,9 +313,9 @@ fun SettingsScreen(onBack: () -> Unit) {
             Label("Data window")
             val ist = java.time.ZoneId.of("Asia/Kolkata")
             fun ms(y: Int, m: Int) = java.time.LocalDate.of(y, m, 1).atStartOfDay(ist).toInstant().toEpochMilli()
-            val opts = listOf(ms(2026, 4), ms(2025, 4), ms(2024, 4), 0L)
+            val opts = listOf(ms(2026, 10), ms(2026, 4), ms(2025, 4), ms(2024, 4), 0L)
             Picker("Load transactions from", p.historyStart, opts,
-                { when (it) { 0L -> "all history"; ms(2026, 4) -> "1 Apr 2026 (this FY)"; ms(2025, 4) -> "1 Apr 2025 (last FY)"; else -> "1 Apr 2024" } },
+                { when (it) { 0L -> "all history"; ms(2026, 10) -> "1 Oct 2026"; ms(2026, 4) -> "1 Apr 2026 (this FY)"; ms(2025, 4) -> "1 Apr 2025 (last FY)"; else -> "1 Apr 2024" } },
                 { v ->
                     val widened = v < p.historyStart
                     p.historyStart = v

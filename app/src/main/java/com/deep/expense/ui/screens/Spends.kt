@@ -71,6 +71,16 @@ fun SpendsScreen(nav: NavController) {
                 val byDay = remember(rows, ym) { (1..ym.lengthOfMonth()).map { d -> val r0 = Time.days(ym.atDay(d), ym.atDay(d).plusDays(1)); rows.filter { it.at in r0 }.sumOf { it.amount } } }
                 DailyBars(byDay, if (ym == YearMonth.from(today)) today.dayOfMonth - 1 else null, color = if (income) Palette.down else Palette.blue)
             }
+            AxCard {
+                CardHeader(if (income) "Credit calendar" else "Spend calendar")
+                val days = remember(rows, ym) { (1..ym.lengthOfMonth()).map { d -> val r0 = Time.days(ym.atDay(d), ym.atDay(d).plusDays(1)); rows.filter { it.at in r0 }.sumOf { it.amount } } }
+                SpendHeatmap(ym, days)
+            }
+            if (!income) AxCard {
+                CardHeader("Spending by weekday")
+                val wk = remember(rows) { (1..7).map { dow -> rows.filter { Time.date(it.at).dayOfWeek.value == dow }.sumOf { it.amount } } }
+                WeekdayBars(wk)
+            }
             Chips(listOf("Categories", "Merchants", "Transactions"), view) { view = it }
             Spacer(Modifier.height(4.dp))
         }
@@ -90,6 +100,22 @@ fun SpendsScreen(nav: NavController) {
                         }
                         Spacer(Modifier.height(10.dp))
                         StackBar(cats.map { DonutSlice(it.first, it.second, CatStyle.color(it.first), it.first) })
+                    }
+                }
+                item {
+                    val six = (5 downTo 0).map { ym.minusMonths(it.toLong()) }
+                    AxCard {
+                        CardHeader("Category trends · 6 months")
+                        cats.take(5).forEach { (k, amt, _) ->
+                            val series = six.map { m -> val rr = Time.month(m); facts.filter { it.at in rr && it.isLive && it.category == k && (if (income) it.flow == com.deep.expense.core.model.FlowType.INCOME else it.countsAsSpend) }.sumOf { it.amount } }
+                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                CatIcon(k, 30.dp); Spacer(Modifier.width(10.dp))
+                                Text(com.deep.expense.core.ledger.Categories.name(k), Modifier.weight(1f), fontSize = 13.sp, maxLines = 1)
+                                Sparkline(series, Modifier.width(90.dp).height(28.dp), CatStyle.color(k))
+                                Spacer(Modifier.width(10.dp))
+                                Text(Fmt.compact(amt), fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                            }
+                        }
                     }
                 }
                 items(cats, key = { "c" + it.first }) { (k, amt, n) ->

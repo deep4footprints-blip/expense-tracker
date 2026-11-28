@@ -208,9 +208,10 @@ fun Chips(options: List<String>, selected: String, onSelect: (String) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { o ->
             val sel = o == selected
-            Text(o, Modifier.padding(vertical = 4.dp).background(if (sel) Palette.text else Palette.surface, RoundedCornerShape(20.dp))
-                .border(1.dp, if (sel) Palette.text else Palette.line, RoundedCornerShape(20.dp)).clickable { onSelect(o) }.padding(horizontal = 14.dp, vertical = 8.dp),
-                color = if (sel) Palette.bg else Palette.text, fontSize = 13.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
+            Text(o, Modifier.padding(vertical = 4.dp)
+                .background(if (sel) androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF7C4DFF), Color(0xFF2575FC))) else androidx.compose.ui.graphics.SolidColor(Palette.surface), RoundedCornerShape(20.dp))
+                .border(1.dp, if (sel) Color.Transparent else Palette.line, RoundedCornerShape(20.dp)).clickable { onSelect(o) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                color = if (sel) Color.White else Palette.text, fontSize = 13.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
         }
     }
 }

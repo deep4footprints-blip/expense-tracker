@@ -27,8 +27,13 @@ class Prefs(context: Context) {
     /** Payments to people below this (paise) count as spend before review. Default ₹1,000. */
     var p2pThresholdPaise: Long get() = p.getLong("p2pThreshold", 100_000); set(v) = p.edit().putLong("p2pThreshold", v).apply()
     /** Data window start (epoch ms, IST). Default: start of FY 2026-27 (1 Apr 2026). 0 = everything. */
-    var historyStart: Long get() = p.getLong("historyStart", java.time.LocalDate.of(2026, 4, 1).atStartOfDay(java.time.ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli())
-        set(v) = p.edit().putLong("historyStart", v).apply()
+    var historyStart: Long
+        get() {
+            // v2: you asked to track from 1 Oct 2026 — applied once, after that your own choice in Settings wins
+            if (!p.getBoolean("windowOct26", false)) p.edit().putLong("historyStart", OCT_2026).putBoolean("windowOct26", true).apply()
+            return p.getLong("historyStart", OCT_2026)
+        }
+        set(v) = p.edit().putLong("historyStart", v).putBoolean("windowOct26", true).apply()
     /** Set when the window is widened: the next sweep re-reads the inbox from here. */
     var rescanFrom: Long get() = p.getLong("rescanFrom", -1); set(v) = p.edit().putLong("rescanFrom", v).apply()
     var purgedBefore: Long get() = p.getLong("purgedBefore", 0); set(v) = p.edit().putLong("purgedBefore", v).apply()
@@ -67,5 +72,8 @@ class Prefs(context: Context) {
             is String -> e.putString(k, v); is Set<*> -> e.putStringSet(k, v.map { it.toString() }.toSet())
         }
         e.apply(); _hide.value = p.getBoolean("hideAmounts", false)
+    }
+    companion object {
+        val OCT_2026: Long = java.time.LocalDate.of(2026, 10, 1).atStartOfDay(java.time.ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
     }
 }

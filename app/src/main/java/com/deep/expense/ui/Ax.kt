@@ -127,7 +127,7 @@ fun Bubble(text: String, color: Color, size: Dp = 40.dp) {
 @Composable
 fun CatIcon(category: String?, size: Dp = 40.dp) {
     val c = CatStyle.color(category)
-    Box(Modifier.size(size).clip(CircleShape).background(c.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(c.copy(alpha = 0.38f), c.copy(alpha = 0.12f)))), contentAlignment = Alignment.Center) {
         Icon(CatStyle.icon(category), Categories.name(category), tint = c, modifier = Modifier.size(size * 0.55f))
     }
 }
