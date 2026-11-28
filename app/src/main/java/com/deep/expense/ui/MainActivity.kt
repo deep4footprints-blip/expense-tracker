@@ -69,6 +69,7 @@ import com.deep.expense.ui.screens.ReviewScreen
 import com.deep.expense.ui.screens.RuleEditScreen
 import com.deep.expense.ui.screens.RulesScreen
 import com.deep.expense.ui.screens.SettingsScreen
+import com.deep.expense.ui.screens.TidyScreen
 import com.deep.expense.ui.screens.TxnDetailScreen
 import com.deep.expense.ui.screens.YearReviewScreen
 import kotlinx.coroutines.launch
@@ -157,6 +158,7 @@ private fun AppNav(nav: NavHostController, modifier: Modifier) {
         composable("census") { CensusScreen(back) }
         composable("settings") { SettingsScreen(back) }
         composable("yearreview") { YearReviewScreen(back) }
+        composable("tidy") { TidyScreen(nav, back) }
     }
 }
 

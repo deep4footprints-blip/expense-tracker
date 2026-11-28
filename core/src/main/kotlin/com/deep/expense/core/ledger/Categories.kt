@@ -10,6 +10,8 @@ object Categories {
     const val INCOME = "flow.income"
     const val REFUND = "flow.refund"
     const val CASH = "flow.cash"
+    /** Money to/from people you haven't classified yet: not spend, not income, until you review the person. */
+    const val PEOPLE = "flow.people"
 
     val all: List<Category> = listOf(
         Category("food.delivery", "Food", "Food delivery"),
@@ -56,6 +58,7 @@ object Categories {
         Category(INCOME, "Flows", "Income"),
         Category(REFUND, "Flows", "Refund"),
         Category(CASH, "Flows", "Cash withdrawal"),
+        Category(PEOPLE, "Flows", "People (not reviewed)"),
     )
     private val byId = all.associateBy { it.id }
     fun get(id: String?): Category = byId[id] ?: byId[UNCATEGORISED]!!

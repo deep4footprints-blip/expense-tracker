@@ -60,6 +60,7 @@ fun MoreScreen(nav: NavController) {
     Screen("More") {
         item {
             listOf(
+                Triple("Review people and merchants", "Say who's family, rent, a shop — fixes your totals", "tidy"),
                 Triple("Review inbox", if (review > 0) "$review waiting" else "All clear", "review"),
                 Triple("Accounts and cards", "Name, merge, card cycles, balance history", "accounts"),
                 Triple("Merchants", "Rename, merge, lifetime spend", "merchants"),

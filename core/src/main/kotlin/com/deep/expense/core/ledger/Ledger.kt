@@ -22,6 +22,8 @@ data class LedgerContext(
     val people: Set<String> = emptySet(),             // canonical names marked as people (E4)
     val learner: Learner = Learner.EMPTY,
     val extraInvestmentPatterns: List<String> = emptyList(),
+    /** Payments to people below this still count as spend (local shops often use personal UPI IDs). 0 = none. */
+    val p2pSpendThreshold: Long = 100_000,
 )
 
 /** D1-D7 + categorisation. Pure function over the whole ledger; cheap enough to run after every ingest. */
@@ -147,7 +149,16 @@ object Ledger {
         }
 
         // ---- D5 refunds and reversals ------------------------------------------------------------
-        val resolved = txns.map { Merchants.resolve(it.counterpartyRaw, it.body, ctx.aliases, ctx.people) }
+        val memo = HashMap<String, MerchantHit?>()
+        val p2mRe = Regex("(?i)\\bp2m\\b"); val p2pRe = Regex("(?i)\\bp2[ap]\\b")
+        val resolved = txns.map { t ->
+            val cp = t.counterpartyRaw
+            if (cp.isNullOrBlank()) Merchants.resolve(cp, t.body, ctx.aliases, ctx.people)
+            else {
+                val key = cp + "|" + (if (p2mRe.containsMatchIn(t.body)) "m" else "") + (if (p2pRe.containsMatchIn(t.body)) "p" else "")
+                memo.getOrPut(key) { Merchants.resolve(cp, t.body, ctx.aliases, ctx.people) }
+            }
+        }
         for (i in 0 until n) {
             val t = txns[i]
             if (!live(i) || flow[i] != null || t.direction != Direction.CREDIT) continue
@@ -188,7 +199,7 @@ object Ledger {
             when (f) {
                 FlowType.TRANSFER -> { cat = if (t.channel == Channel.ATM) Categories.CASH else Categories.TRANSFER; catSrc = "flow" }
                 FlowType.INVESTMENT -> { cat = Categories.INVESTMENT; catSrc = "flow" }
-                FlowType.INCOME -> { cat = Categories.INCOME; catSrc = "flow" }
+                FlowType.INCOME -> if (person != null) { f = FlowType.TRANSFER; cat = Categories.PEOPLE; catSrc = "people-default" } else { cat = Categories.INCOME; catSrc = "flow" }
                 FlowType.REFUND -> { cat = Categories.REFUND; catSrc = "flow" }
                 FlowType.EMI -> { cat = "fin.emi"; catSrc = "flow" }
                 else -> {
@@ -197,7 +208,8 @@ object Ledger {
                     when {
                         dict != null -> { cat = dict; catSrc = "dictionary" }
                         guess != null -> { cat = guess.category; catSrc = "learned" }
-                        person != null -> { cat = "other.p2p"; catSrc = "default" }
+                        person != null && t.amount < ctx.p2pSpendThreshold -> { cat = "other.p2p"; catSrc = "small-p2p" }
+                        person != null -> { f = FlowType.TRANSFER; cat = Categories.PEOPLE; catSrc = "people-default" }
                         else -> { cat = Categories.UNCATEGORISED; catSrc = "default" }
                     }
                     if (cat in Categories.feeCategories) f = FlowType.FEE

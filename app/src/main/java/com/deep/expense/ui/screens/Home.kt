@@ -56,6 +56,9 @@ fun HomeScreen(nav: NavController) {
     val notices by remember { Store.repo.dao.noticesFlow() }.collectAsStateWithLifecycle(emptyList())
     val budgets by remember { Store.repo.dao.budgetsFlow() }.collectAsStateWithLifecycle(emptyList())
     val progress by Sync.progress.collectAsStateWithLifecycle()
+    val updating by Store.repo.updating.collectAsStateWithLifecycle()
+    val people = remember(txns) { summarisePeople(txns) }
+    val uncat = remember(facts) { facts.filter { it.isLive && it.countsAsSpend && it.category == Categories.UNCATEGORISED && it.at >= Time.month(YearMonth.now(Time.IST)).from }.sumOf { it.amount } }
     val today = LocalDate.now(Time.IST)
     val ym = YearMonth.from(today)
     val home = remember(facts) { Insights.home(facts, today) }
@@ -78,12 +81,23 @@ fun HomeScreen(nav: NavController) {
     }) {
         item {
             if (progress.running) { Muted("${progress.phase}… ${progress.read}"); LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 6.dp)) }
+            else if (updating) Muted("Updating your totals…")
             Spacer(Modifier.height(8.dp))
             Label("True spend · ${ym.month.name.lowercase().replaceFirstChar { it.uppercase() }} so far")
             Text(Fmt.money(home.mtd), style = MaterialTheme.typography.displaySmall)
             Spacer(Modifier.height(4.dp))
             Row { Muted("vs same day last month "); Delta(home.mtd, home.sameDayLastMonth) }
             Muted("Projected month-end ${Fmt.money(home.projected)}" + if (home.refundsMtd > 0) " · refunds ${Fmt.money(home.refundsMtd)} already netted" else "")
+        }
+        if (people.isNotEmpty() || uncat > 0) item {
+            Spacer(Modifier.height(12.dp))
+            Panel(onClick = { nav.navigate("tidy") }) {
+                if (people.isNotEmpty()) {
+                    Text("${Fmt.money(people.sumOf { it.out })} sent to ${people.size} people isn't counted yet", color = Palette.gold)
+                    Muted("Tell the app who's you, family, rent or a shop. The top ${minOf(10, people.size)} take about a minute.")
+                }
+                if (uncat > 0) Muted("${Fmt.money(uncat)} this month has no category — tap to sort it.")
+            }
         }
         if (reviewCount > 0) item {
             Spacer(Modifier.height(12.dp))

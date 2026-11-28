@@ -308,6 +308,12 @@ fun SettingsScreen(onBack: () -> Unit) {
             if (p.notificationCapture) Muted("If the switch is greyed out in system settings: App info → ⋮ → Allow restricted settings, then try again.")
         }
         item {
+            Label("Payments to people")
+            Picker("Count as spend below", p.p2pThresholdPaise, listOf(0L, 50_000L, 100_000L, 200_000L, 500_000L),
+                { if (it == 0L) "never (review all)" else Fmt.money(it, force = true) }, { p.p2pThresholdPaise = it; Store.repo.scheduleRecompute(100); refresh() }, Modifier.fillMaxWidth())
+            Muted("Bigger payments to people stay out of spend until you review the person (More → Review people and merchants).")
+        }
+        item {
             Label("You")
             Row2("Your UPI IDs", p.ownVpas.size.toString(), p.ownVpas.joinToString().ifBlank { "Add so payments to yourself count as transfers" }) { vpaDialog = true }
             Row2("Your names", p.ownNames.size.toString(), p.ownNames.joinToString().ifBlank { "As banks print them, e.g. DEEP SHAH" }) { nameDialog = true }

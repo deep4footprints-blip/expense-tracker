@@ -40,7 +40,28 @@ object LedgerScenarios {
         "failed never counts" to failed(),
         "broker pay-in is investment" to investment(),
         "atm is cash transfer" to atm(),
+        "people: big not spend, small spend, rule flips" to people(),
     )
+
+    private fun people(): List<String> {
+        val msgs = listOf(
+            Triple("VM-AXISBK-S", "INR 25,000.00 debited A/c no. XX3344 27-11-26 09:12:11 UPI/P2A/633155556666/RAHUL MEHTA Not you? Axis Bank", base),
+            Triple("VM-AXISBK-S", "INR 60.00 debited A/c no. XX3344 27-11-26 10:12:11 UPI/P2A/633155557777/RAMESH TEA Not you? Axis Bank", base + 60 * MIN),
+            Triple("VM-AXISBK-S", "INR 18,000.00 debited A/c no. XX3344 27-11-26 11:12:11 UPI/P2A/633155558888/SUNITA PATIL Not you? Axis Bank", base + 120 * MIN),
+        )
+        val (t0, d0) = build(msgs)
+        val e = mutableListOf<String>()
+        val spend0 = Insights.spend(facts(t0, d0), Range(0, Long.MAX_VALUE))
+        if (spend0 != 6_000L) e += "default spend=$spend0 want 6000 (only the ₹60 small payment); cats=${d0.map { it.category }}"
+        val rentRule = com.deep.expense.core.ledger.Rule(1, "Sunita = household help",
+            listOf(com.deep.expense.core.ledger.Condition(com.deep.expense.core.ledger.RuleField.MERCHANT, com.deep.expense.core.ledger.RuleOp.EQUALS, "Sunita Patil")), true,
+            listOf(com.deep.expense.core.ledger.RuleAction(com.deep.expense.core.ledger.ActionType.SET_FLOW, "EXPENSE"),
+                com.deep.expense.core.ledger.RuleAction(com.deep.expense.core.ledger.ActionType.SET_CATEGORY, "home.help")))
+        val (t1, d1) = build(msgs, LedgerContext(rules = listOf(rentRule)))
+        val spend1 = Insights.spend(facts(t1, d1), Range(0, Long.MAX_VALUE))
+        if (spend1 != 1_806_000L) e += "after review spend=$spend1 want 1806000; ${d1.map { it.person to it.flow }}"
+        return e
+    }
 
     private fun cardBill(): List<String> {
         val (t, d) = build(listOf(

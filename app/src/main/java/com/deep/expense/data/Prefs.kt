@@ -24,6 +24,8 @@ class Prefs(context: Context) {
     var txnNotifications: Boolean get() = p.getBoolean("txnNotif", true); set(v) = p.edit().putBoolean("txnNotif", v).apply()
     var weeklyDigest: Boolean get() = p.getBoolean("digest", true); set(v) = p.edit().putBoolean("digest", v).apply()
     var budgetAlerts: Boolean get() = p.getBoolean("budgetAlerts", true); set(v) = p.edit().putBoolean("budgetAlerts", v).apply()
+    /** Payments to people below this (paise) count as spend before review. Default ₹1,000. */
+    var p2pThresholdPaise: Long get() = p.getLong("p2pThreshold", 100_000); set(v) = p.edit().putLong("p2pThreshold", v).apply()
     var notificationCapture: Boolean get() = p.getBoolean("notifCapture", false); set(v) = p.edit().putBoolean("notifCapture", v).apply()
 
     var backupTreeUri: String? get() = p.getString("backupTree", null); set(v) = p.edit().putString("backupTree", v).apply()

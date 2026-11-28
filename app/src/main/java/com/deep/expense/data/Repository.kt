@@ -2,6 +2,7 @@ package com.deep.expense.data
 
 import com.deep.expense.core.insights.Fact
 import com.deep.expense.core.ledger.Build
+import com.deep.expense.core.ledger.Categories
 import com.deep.expense.core.ledger.Learner
 import com.deep.expense.core.ledger.Ledger
 import com.deep.expense.core.ledger.LedgerContext
@@ -21,7 +22,15 @@ import com.deep.expense.core.model.TxnStatus
 import com.deep.expense.core.parser.Classifier
 import com.deep.expense.core.parser.Senders
 import com.deep.expense.core.parser.SmsParser
+import androidx.room.withTransaction
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
@@ -37,6 +46,17 @@ data class IngestResult(val inserted: Int, val newTxnIds: List<Long>)
 class Repository(val db: AppDatabase, val prefs: Prefs) {
     val dao = db.dao()
     private val recomputeLock = Mutex()
+    private val bg = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var pending: Job? = null
+    private val _updating = MutableStateFlow(false)
+    /** True while a background recompute is applying your changes to the whole ledger. */
+    val updating: StateFlow<Boolean> = _updating
+
+    /** Debounced background recompute: several quick edits collapse into one pass. */
+    fun scheduleRecompute(delayMs: Long = 400) {
+        pending?.cancel()
+        pending = bg.launch { delay(delayMs); _updating.value = true; try { recompute() } finally { _updating.value = false } }
+    }
 
     // ------------------------------------------------------------------------------- ingest
     fun hash(sender: String, body: String, receivedAt: Long, simId: Int): String {
@@ -143,6 +163,7 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
                 people = people,
                 learner = Learner.train(examples),
                 extraInvestmentPatterns = prefs.extraInvestment.toList(),
+                p2pSpendThreshold = prefs.p2pThresholdPaise,
             )
             val derived = Ledger.process(ledgerTxns, ctx).associateBy { it.id }
             val events = dao.allEvents()
@@ -157,7 +178,8 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
                     tags = tags, countsAsSpend = d.countsAsSpend, live = live)
                 if (n != t) changed += n
             }
-            if (changed.isNotEmpty()) changed.chunked(500).forEach { dao.updateTxns(it) }
+            // one transaction = one invalidation, so screens refresh once instead of once per chunk
+            if (changed.isNotEmpty()) db.withTransaction { changed.chunked(500).forEach { dao.updateTxns(it) } }
             // keep account lastSeen fresh
             val lastSeen = txns.groupBy { resolveKey(it.accountKey) }.mapValues { e -> e.value.maxOf { it.at } }
             for ((k, ts) in lastSeen) { val a = accts[k ?: continue] ?: continue; if (ts > a.lastSeen) dao.upsertAccount(a.copy(lastSeen = ts)) }
@@ -165,10 +187,40 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
     }
 
     // ------------------------------------------------------------------------------- user actions
+    /**
+     * Optimistic edit: the row you changed is updated immediately (so the screen reflects it at once),
+     * then the whole ledger is recomputed in the background for links, rules and totals.
+     */
     private suspend fun editOverride(key: String, f: (OverrideEntity) -> OverrideEntity) {
         val cur = dao.override(key) ?: OverrideEntity(key)
-        dao.upsertOverride(f(cur).copy(updatedAt = System.currentTimeMillis()))
-        recompute()
+        val o = f(cur).copy(updatedAt = System.currentTimeMillis())
+        dao.upsertOverride(o)
+        dao.txnByKey(key)?.let { t ->
+            var flow = o.flow ?: t.flow
+            if (o.excluded == true) flow = FlowType.EXCLUDED.name
+            else if (o.excluded == false && t.flow == FlowType.EXCLUDED.name && o.flow == null) flow = if (t.direction == "DEBIT") FlowType.EXPENSE.name else FlowType.INCOME.name
+            val structural = t.status == "SUCCESS" && t.linkType != LinkType.DUPLICATE_OF.name && t.linkType != LinkType.SUMMARY_SUPERSEDED.name
+            val counts = structural && flow in setOf(FlowType.EXPENSE.name, FlowType.FEE.name, FlowType.EMI.name)
+            dao.updateTxns(listOf(t.copy(flow = flow, category = o.category ?: t.category, categorySource = if (o.category != null) "user" else t.categorySource,
+                merchant = o.merchant ?: t.merchant, person = if (o.merchant != null) null else t.person,
+                countsAsSpend = counts, live = structural && flow != FlowType.EXCLUDED.name)))
+        }
+        scheduleRecompute()
+    }
+
+    /** Person review: one decision becomes a rule over past and future payments to/from that name. */
+    suspend fun classifyPerson(name: String, decision: String, category: String? = null) {
+        val c = com.deep.expense.core.ledger.Condition(com.deep.expense.core.ledger.RuleField.MERCHANT, com.deep.expense.core.ledger.RuleOp.EQUALS, name)
+        val debit = com.deep.expense.core.ledger.Condition(com.deep.expense.core.ledger.RuleField.DIRECTION, com.deep.expense.core.ledger.RuleOp.EQUALS, "DEBIT")
+        fun act(t: com.deep.expense.core.ledger.ActionType, v: String) = com.deep.expense.core.ledger.RuleAction(t, v)
+        val A = com.deep.expense.core.ledger.ActionType.SET_FLOW; val C = com.deep.expense.core.ledger.ActionType.SET_CATEGORY
+        val rule = when (decision) {
+            "me" -> { prefs.ownNames = prefs.ownNames + name; com.deep.expense.core.ledger.Rule(0, "$name = me", listOf(c), true, listOf(act(A, "TRANSFER"), act(C, Categories.TRANSFER))) }
+            "transfer" -> com.deep.expense.core.ledger.Rule(0, "$name = transfer", listOf(c), true, listOf(act(A, "TRANSFER"), act(C, Categories.TRANSFER)))
+            else -> com.deep.expense.core.ledger.Rule(0, "$name → ${Categories.name(category)}", listOf(c, debit), true, listOf(act(A, "EXPENSE"), act(C, category ?: "other.p2p")))
+        }
+        addRule(rule)
+        scheduleRecompute(100)
     }
 
     suspend fun setCategory(t: TxnEntity, category: String, applyToSimilar: Boolean) {
@@ -181,11 +233,11 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         val order = dao.allRules().size
         val id = if (rule.id > 0) rule.id else dao.upsertRule(RuleEntity(encoded = "", sortOrder = order))
         dao.upsertRule(RuleEntity(id = id, encoded = RulesEngine.encode(rule.copy(id = id)), sortOrder = order))
-        if (recomputeAfter) recompute()
+        if (recomputeAfter) scheduleRecompute(100)
         return id
     }
 
-    suspend fun deleteRule(id: Long) { dao.deleteRule(id); recompute() }
+    suspend fun deleteRule(id: Long) { dao.deleteRule(id); scheduleRecompute(100) }
 
     suspend fun setFlow(t: TxnEntity, flow: FlowType?) = editOverride(t.key) { it.copy(flow = flow?.name) }
     suspend fun setExcluded(key: String, excluded: Boolean) = editOverride(key) { it.copy(excluded = excluded) }
@@ -199,14 +251,14 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         val txns = dao.allTxns().filter { (it.merchant ?: it.person) == from }
         val raws = txns.mapNotNull { it.counterpartyRaw?.lowercase() }.toSet() + from.lowercase()
         for (r in raws) dao.upsertAlias(AliasEntity(r, to, isPerson))
-        recompute()
+        scheduleRecompute(100)
     }
 
     suspend fun markPerson(name: String, isPerson: Boolean) = renameMerchant(name, name, isPerson)
 
     suspend fun ignoreRaw(rawId: Long) {
         dao.raw(rawId)?.let { dao.updateRaw(it.copy(ignored = true, needsReview = false)) }
-        dao.deleteTxnForRaw(rawId); recompute()
+        dao.deleteTxnForRaw(rawId); scheduleRecompute(100)
     }
 
     suspend fun confirmRaw(rawId: Long) { dao.raw(rawId)?.let { dao.updateRaw(it.copy(needsReview = false)) } }
@@ -223,13 +275,13 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
             msgType = if (direction == Direction.DEBIT) MsgType.DEBIT.name else MsgType.CREDIT.name, balanceAfter = null,
             body = listOfNotNull(merchant, note).joinToString(" · "), confidence = 1f, parserId = "manual"))
         dao.upsertOverride(OverrideEntity(key, category = category, note = note))
-        recompute()
+        scheduleRecompute(100)
         return id
     }
 
-    suspend fun deleteManual(t: TxnEntity) { if (t.source == Source.MANUAL.name) { dao.deleteTxn(t.id); recompute() } }
+    suspend fun deleteManual(t: TxnEntity) { if (t.source == Source.MANUAL.name) { dao.deleteTxn(t.id); scheduleRecompute(100) } }
 
-    suspend fun updateAccount(a: AccountEntity) { dao.upsertAccount(a); recompute() }
+    suspend fun updateAccount(a: AccountEntity) { dao.upsertAccount(a); scheduleRecompute(100) }
 
     // ------------------------------------------------------------------------------- read models
     fun accountLabel(key: String?, accounts: Map<String, AccountEntity>): String {
