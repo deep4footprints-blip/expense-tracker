@@ -89,6 +89,7 @@ fun MoreScreen(nav: NavController) {
             Triple("Missed transactions", if (missed.isNotEmpty()) "${missed.size} bank SMS to check" else "Report an SMS the app didn't track", "missed"),
             Triple("Review people and merchants", "Tag once — the app remembers", "tidy"),
             Triple("Review inbox", if (review > 0) "$review waiting" else "All clear", "review"),
+            Triple("Categories", "Add your own, with a name and icon", "categories"),
             Triple("Rules", "Automatic categories and types", "rules"),
         ))
         section("Data", listOf(
@@ -267,8 +268,8 @@ fun MerchantsScreen(nav: NavController, onBack: () -> Unit) {
     val facts = rememberFacts()
     hideAmounts()
     var q by remember { mutableStateOf("") }
-    var period by remember { mutableStateOf("This month") }
-    var sort by remember { mutableStateOf("Most spent") }
+    var period by kept("period") { "This month" }
+    var sort by kept("sort") { "Most spent" }
     val now = LocalDate.now(Time.IST)
     val from = when (period) { "This month" -> Time.month(YearMonth.from(now)).from; "This FY" -> Time.fy(Time.fyOf(now)).from; else -> 0L }
     data class M(val name: String, val amount: Long, val visits: Int, val last: Long, val cat: String)

@@ -27,6 +27,7 @@ class ExpenseApp : Application() {
         Store.app = this
         PDFBoxResourceLoader.init(this)
         Notifier.createChannels(this)
+        com.deep.expense.core.ledger.Categories.custom = com.deep.expense.core.ledger.Categories.decodeCustom(Store.prefs.customCategories)
         Schedules.ensure(this)
         if (Store.prefs.useContacts) Store.scope.launch { Store.repo.contacts = com.deep.expense.data.ContactNames.load(this@ExpenseApp) }
     }

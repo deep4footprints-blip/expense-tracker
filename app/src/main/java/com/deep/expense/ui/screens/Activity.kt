@@ -92,10 +92,10 @@ fun ActivityScreen(nav: NavController) {
     val txns = rememberTxns()
     val accounts = rememberAccounts()
     hideAmounts()
-    var drill by remember { mutableStateOf(Drill.pending.also { Drill.pending = null }) }
-    var query by remember { mutableStateOf("") }
-    var flow by remember { mutableStateOf("All") }
-    var showSearch by remember { mutableStateOf(false) }
+    var drill by kept("drill") { Drill.pending.also { Drill.pending = null } }
+    var query by kept("q") { "" }
+    var flow by kept("flow") { "All" }
+    var showSearch by kept("search") { false }
     val notes by produceState(emptyMap<String, String>(), txns) { value = withContext(Dispatchers.IO) { Store.repo.dao.allOverrides().mapNotNull { o -> o.note?.let { o.key to it } }.toMap() } }
 
     val filtered = remember(txns, query, flow, drill, notes) {

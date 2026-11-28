@@ -31,6 +31,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +53,20 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
+/** Bumped when you add/edit a category, so pickers redraw. */
+object CategoryVersion { var v by androidx.compose.runtime.mutableIntStateOf(0); fun bump() { v++ } }
+
+/** Icons you can give your own categories. */
+val pickableIcons: List<Pair<String, ImageVector>> = listOf(
+    "star" to Icons.Rounded.Star, "pets" to Icons.Rounded.Pets, "child" to Icons.Rounded.ChildCare, "sports" to Icons.Rounded.SportsSoccer,
+    "music" to Icons.Rounded.MusicNote, "book" to Icons.Rounded.MenuBook, "game" to Icons.Rounded.SportsEsports, "camera" to Icons.Rounded.PhotoCamera,
+    "car" to Icons.Rounded.DirectionsCar, "bike" to Icons.Rounded.TwoWheeler, "home" to Icons.Rounded.Home, "build" to Icons.Rounded.Build,
+    "plant" to Icons.Rounded.LocalFlorist, "heart" to Icons.Rounded.Favorite, "church" to Icons.Rounded.TempleHindu, "work" to Icons.Rounded.Work,
+    "laptop" to Icons.Rounded.Laptop, "phone" to Icons.Rounded.Smartphone, "bag" to Icons.Rounded.ShoppingBag, "gift" to Icons.Rounded.CardGiftcard,
+    "drink" to Icons.Rounded.LocalBar, "smoke" to Icons.Rounded.SmokingRooms, "beach" to Icons.Rounded.BeachAccess, "medical" to Icons.Rounded.MedicalServices,
+    "school" to Icons.Rounded.School, "diamond" to Icons.Rounded.Diamond, "savings" to Icons.Rounded.Savings, "receipt" to Icons.Rounded.Receipt,
+)
+
 /** Category look: one icon and one colour per category, shown in a soft circle (Axio-style chips). */
 object CatStyle {
     private val I = Icons.Rounded
@@ -68,14 +84,16 @@ object CatStyle {
         Categories.REFUND to Icons.AutoMirrored.Rounded.Undo, Categories.CASH to I.LocalAtm, Categories.PEOPLE to I.Group,
         "income.salary" to I.Work, "income.interest" to I.Savings, "income.dividend" to Icons.AutoMirrored.Rounded.ShowChart, "income.rent" to I.Key,
         "income.business" to I.Storefront, "income.gift" to I.Redeem, Categories.INCOME to I.Payments,
+        "big.vehicle" to I.TwoWheeler, "big.gadgets" to I.Kitchen, "big.furniture" to I.Weekend, "big.property" to I.HomeWork,
+        "big.jewellery" to I.Diamond, "big.wedding" to I.Celebration, "big.medical" to I.LocalHospital, "big.travel" to I.Luggage, "big.other" to I.Inventory2,
     )
     private val groupColor = mapOf(
         "Food" to Color(0xFFEA9648), "Home" to Color(0xFF6591ED), "Utilities" to Color(0xFFE2A400), "Transport" to Color(0xFF00A6B4),
         "Shopping" to Color(0xFFAA00FF), "Health" to Color(0xFF2EAF6B), "Life" to Color(0xFFE5487D), "Financial" to Color(0xFF607D8B),
-        "Other" to Color(0xFF8D8D8D), "Income" to Color(0xFF539600), "Flows" to Color(0xFF4456E3),
+        "Other" to Color(0xFF8D8D8D), "Income" to Color(0xFF539600), "Flows" to Color(0xFF4456E3), "One-time" to Color(0xFFFF7043),
     )
-    fun icon(id: String?): ImageVector = icons[id] ?: I.Category
-    fun color(id: String?): Color = groupColor[Categories.get(id).group] ?: Palette.muted
+    fun icon(id: String?): ImageVector = icons[id] ?: Categories.get(id).icon?.let { k -> pickableIcons.firstOrNull { it.first == k }?.second } ?: I.Category
+    fun color(id: String?): Color { val c = Categories.get(id); return c.color?.let { Color(it) } ?: groupColor[c.group] ?: Color(0xFF26A69A) }
     fun emoji(id: String?): String = ""
 }
 

@@ -226,6 +226,19 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         for (id in txnIds) dao.txn(id)?.let { dao.insertLocation(LocationEntity(it.key, lat, lon, acc, at)) }
     }
 
+    // ------------------------------------------------------------------ your own categories
+    fun saveCategory(c: com.deep.expense.core.ledger.Category) {
+        val list = Categories.custom.filter { it.id != c.id } + c.copy(custom = true)
+        Categories.custom = list; prefs.customCategories = Categories.encodeCustom(list)
+        com.deep.expense.ui.CategoryVersion.bump()
+    }
+    fun deleteCategory(id: String) {
+        val list = Categories.custom.filter { it.id != id }
+        Categories.custom = list; prefs.customCategories = Categories.encodeCustom(list)
+        com.deep.expense.ui.CategoryVersion.bump()
+        scheduleRecompute(100)
+    }
+
     suspend fun purgeBefore(start: Long) = withContext(Dispatchers.IO) {
         db.withTransaction { dao.purgeTxnBefore(start); dao.purgeNoticeBefore(start); dao.purgeRawBefore(start) }
         scheduleRecompute(100)

@@ -50,7 +50,9 @@ fun HomeScreen(nav: NavController) {
     val today = LocalDate.now(Time.IST)
     val ym = YearMonth.from(today)
     val month = Time.month(ym)
-    val home = remember(facts) { Insights.home(facts, today) }
+    val regular = remember(facts) { facts.filter { !Categories.isOneTime(it.category) } }
+    val home = remember(regular) { Insights.home(regular, today) }
+    val oneTime = remember(facts) { facts.filter { it.at in month && it.isLive && it.countsAsSpend && Categories.isOneTime(it.category) }.sumOf { it.amount } }
     val income = remember(facts) { facts.filter { it.at in month && it.isLive && it.flow == com.deep.expense.core.model.FlowType.INCOME }.sumOf { it.amount } }
     val bills = remember(reminders, notices, txns) { Bills.build(reminders, notices, txns, ym.minusMonths(1), ym.plusMonths(1), today) }
     val openBills = bills.filter { it.status != BillStatus.PAID && !it.income }
@@ -78,6 +80,7 @@ fun HomeScreen(nav: NavController) {
                 Text(Fmt.money(home.mtd), color = w, fontSize = 36.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 val diff = home.mtd - home.sameDayLastMonth
                 Text((if (diff >= 0) "▲ " else "▼ ") + Fmt.money(kotlin.math.abs(diff)) + " vs this day last month", color = w.copy(alpha = 0.85f), fontSize = 13.sp)
+                if (oneTime > 0) Text("+ ${Fmt.money(oneTime)} one-time purchases (kept out of budget and pace)", color = w, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 if (budget > 0) {
                     Spacer(Modifier.height(12.dp))
                     val frac = (home.mtd.toFloat() / budget).coerceIn(0f, 1f)
@@ -119,9 +122,10 @@ fun HomeScreen(nav: NavController) {
         item {
             AxCard(onClick = { nav.navigate("spends") }) {
                 CardHeader("Spending pace", "Details ›") { nav.navigate("spends") }
-                val pace = remember(facts) {
+                val pace = remember(regular) {
                     fun daily(y: YearMonth) = (1..y.lengthOfMonth()).map { d -> Insights.spend(facts, Time.days(y.atDay(d), y.atDay(d).plusDays(1))) }
-                    daily(ym) to daily(ym.minusMonths(1))
+                    fun daily2(y: YearMonth) = (1..y.lengthOfMonth()).map { d -> Insights.spend(regular, Time.days(y.atDay(d), y.atDay(d).plusDays(1))) }
+                    daily2(ym) to daily2(ym.minusMonths(1))
                 }
                 CumulativeChart(pace.first, pace.second, today.dayOfMonth)
             }

@@ -83,7 +83,8 @@ fun Screen(title: String, onBack: (() -> Unit)? = null, actions: @Composable () 
             )
         },
     ) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp), content = content)
+        LazyColumn(Modifier.fillMaxSize().padding(pad), state = com.deep.expense.ui.screens.keptListState(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp), content = content)
     }
 }
 

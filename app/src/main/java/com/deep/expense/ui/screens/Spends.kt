@@ -28,17 +28,18 @@ fun SpendsScreen(nav: NavController) {
     val txns = rememberTxns()
     val accounts = rememberAccounts()
     hideAmounts()
-    var ym by remember { mutableStateOf(YearMonth.now(Time.IST)) }
-    var mode by remember { mutableStateOf("Spends") }
-    var view by remember { mutableStateOf("Categories") }
-    var acct by remember { mutableStateOf("All accounts") }
+    var ym by kept("ym") { YearMonth.now(Time.IST) }
+    var mode by kept("mode") { "Spends" }
+    var view by kept("view") { "Categories" }
+    var acct by kept("acct") { "All accounts" }
+    var hideOneTime by kept("h1") { false }
     val r = Time.month(ym)
     val minYm = YearMonth.from(Time.date(Store.prefs.historyStart.coerceAtLeast(0)))
     val income = mode == "Income"
     val acctLabels = remember(accounts) { listOf("All accounts") + accounts.values.filter { it.mergedInto == null && !it.hidden }.map { Store.repo.accountLabel(it.accountKey, accounts) }.distinct() }
-    val rows = remember(facts, ym, mode, acct) {
+    val rows = remember(facts, ym, mode, acct, hideOneTime) {
         facts.filter { it.at in r && it.isLive && (acct == "All accounts" || it.account == acct) &&
-            if (income) it.flow == com.deep.expense.core.model.FlowType.INCOME else it.countsAsSpend }
+            if (income) it.flow == com.deep.expense.core.model.FlowType.INCOME else it.countsAsSpend && !(hideOneTime && com.deep.expense.core.ledger.Categories.isOneTime(it.category)) }
     }
     val total = rows.sumOf { it.amount }
     val prev = remember(facts, ym, mode, acct) {
@@ -60,6 +61,10 @@ fun SpendsScreen(nav: NavController) {
                 Row(verticalAlignment = Alignment.CenterVertically) { Muted("vs last month ${Fmt.money(prev)}  "); if (!income) Delta(total, prev) }
                 Spacer(Modifier.height(8.dp))
                 Picker("Account", acct, acctLabels, { it }, { acct = it }, Modifier.fillMaxWidth())
+                if (!income) {
+                    val oneTime = remember(facts, ym) { facts.filter { it.at in r && it.isLive && it.countsAsSpend && com.deep.expense.core.ledger.Categories.isOneTime(it.category) }.sumOf { it.amount } }
+                    if (oneTime > 0) SettingSwitch("Hide one-time purchases", "${Fmt.money(oneTime)} of big one-time spends this month", hideOneTime) { hideOneTime = it }
+                }
             }
             AxCard {
                 CardHeader(if (income) "Credits by day" else "Spends by day")

@@ -148,6 +148,7 @@ private fun AppNav(nav: NavHostController, modifier: Modifier) {
         exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
         popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) },
         popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) + androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(200)) { it / 12 } }) {
+        composable("categories") { com.deep.expense.ui.screens.CategoriesScreen(back) }
         composable("quicktag") { com.deep.expense.ui.screens.QuickTagScreen(nav, back) }
         composable("home") { HomeScreen(nav) }
         composable("spends") { com.deep.expense.ui.screens.SpendsScreen(nav) }

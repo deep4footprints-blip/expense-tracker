@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
@@ -74,8 +75,10 @@ fun KindTabs(kind: TagKind, onKind: (TagKind) -> Unit, allowIncome: Boolean = tr
 
 /** Icon grid of categories — 4 per row, with a search box. */
 @Composable
-fun CategoryGrid(ids: List<String>, current: String?, suggested: List<String> = emptyList(), onPick: (String) -> Unit) {
+fun CategoryGrid(ids: List<String>, current: String?, suggested: List<String> = emptyList(), income: Boolean = false, onPick: (String) -> Unit) {
     var q by remember { mutableStateOf("") }
+    var newOpen by remember { mutableStateOf(false) }
+    CategoryVersion.v   // redraw when you add a category
     Column {
         if (ids.size > 12) OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search categories") },
             leadingIcon = { Icon(Icons.Rounded.Search, null) }, shape = RoundedCornerShape(14.dp))
@@ -87,10 +90,53 @@ fun CategoryGrid(ids: List<String>, current: String?, suggested: List<String> = 
         }
         val groups = shown.groupBy { Categories.get(it).group }
         groups.forEach { (g, list) ->
-            Text(g, color = Palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+            Text(if (g == Categories.ONE_TIME_GROUP) "One-time big purchases" else g, color = Palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
             GridRows(list, current, onPick)
         }
+        OutlinedButton(onClick = { newOpen = true }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(14.dp)) {
+            Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(6.dp)); Text("New category")
+        }
     }
+    if (newOpen) CategoryEditDialog(null, income, onDismiss = { newOpen = false }) { c -> newOpen = false; onPick(c.id) }
+}
+
+/** Add or edit one of your own categories: name, group and icon. */
+@Composable
+fun CategoryEditDialog(existing: com.deep.expense.core.ledger.Category?, income: Boolean, onDismiss: () -> Unit, onSaved: (com.deep.expense.core.ledger.Category) -> Unit) {
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    val groups = if (income) listOf("Income") else Categories.groups
+    var group by remember { mutableStateOf(existing?.group ?: groups.first()) }
+    var icon by remember { mutableStateOf(existing?.icon ?: "star") }
+    AlertDialog(onDismissRequest = onDismiss, containerColor = Palette.surface,
+        title = { Text(if (existing == null) "New category" else "Edit category") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(name, { name = it.take(32) }, Modifier.fillMaxWidth(), label = { Text("Name, e.g. Pet care, Bike EMI") }, singleLine = true)
+                Spacer(Modifier.height(8.dp))
+                if (!income) Picker("Group", group, groups, { if (it == Categories.ONE_TIME_GROUP) "One-time big purchases" else it }, { group = it }, Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                Text("Icon", color = Palette.muted, fontSize = 12.sp)
+                pickableIcons.chunked(6).forEach { row ->
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { (k, v) ->
+                            val sel = k == icon
+                            Box(Modifier.weight(1f).padding(3.dp).aspectRatio(1f).clip(CircleShape)
+                                .background(if (sel) Palette.gold.copy(alpha = 0.25f) else Palette.surface2).clickable { icon = k }, contentAlignment = Alignment.Center) {
+                                Icon(v, k, tint = if (sel) Palette.gold else Palette.muted, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = {
+                val id = existing?.id ?: ("custom." + name.trim().lowercase().replace(Regex("[^a-z0-9]+"), "-").take(20) + "." + (System.currentTimeMillis() % 100000))
+                val c = com.deep.expense.core.ledger.Category(id, if (income) "Income" else group, name.trim(), icon = icon, custom = true)
+                com.deep.expense.Store.repo.saveCategory(c); onSaved(c)
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
 @Composable
@@ -151,8 +197,14 @@ fun TagPicker(t: TxnEntity, suggested: List<String>, rememberPayee: Boolean, onR
         }
         AnimatedContent(kind, label = "kind", transitionSpec = { fadeIn() togetherWith fadeOut() }) { k ->
             when (k) {
-                TagKind.SPEND -> CategoryGrid(Categories.spendCategories.map { it.id }, if (kindOf(t) == TagKind.SPEND) t.category else null, suggested) { onTag(FlowType.EXPENSE, it) }
-                TagKind.INCOME -> CategoryGrid(Categories.incomeCategories.map { it.id }, if (kindOf(t) == TagKind.INCOME) t.category else null) { onTag(FlowType.INCOME, it) }
+                TagKind.SPEND -> Column {
+                    val big = t.amount >= 2_500_000L && t.direction == "DEBIT"
+                    if (big && !Categories.isOneTime(t.category)) Text("Big amount? If it's a one-off — a bike, phone, furniture — pick a One-time category. " +
+                        "It still counts as spend, but won't distort your monthly budget and pace.", color = Palette.gold, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+                    val sugg = if (big) Categories.all.filter { it.group == Categories.ONE_TIME_GROUP }.map { it.id }.take(2) + suggested else suggested
+                    CategoryGrid(Categories.spendCategories.map { it.id }, if (kindOf(t) == TagKind.SPEND) t.category else null, sugg) { onTag(FlowType.EXPENSE, it) }
+                }
+                TagKind.INCOME -> CategoryGrid(Categories.incomeCategories.map { it.id }, if (kindOf(t) == TagKind.INCOME) t.category else null, income = true) { onTag(FlowType.INCOME, it) }
                 TagKind.NOT_SPEND -> NotSpendList(t) { o -> onTag(o.flow, o.category) }
             }
         }

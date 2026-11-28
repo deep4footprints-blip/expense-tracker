@@ -51,7 +51,7 @@ fun BillsScreen(nav: NavController) {
     hideAmounts()
     val notices by remember { Store.repo.dao.noticesFlow() }.collectAsStateWithLifecycle(emptyList())
     val reminders by remember { Store.repo.dao.remindersFlow() }.collectAsStateWithLifecycle(emptyList())
-    var tab by remember { mutableStateOf("Upcoming") }
+    var tab by kept("tab") { "Upcoming" }
     var calMonth by remember { mutableStateOf(YearMonth.now(Time.IST)) }
     var pickedDay by remember { mutableStateOf<LocalDate?>(null) }
     var open by remember { mutableStateOf<Bill?>(null) }
