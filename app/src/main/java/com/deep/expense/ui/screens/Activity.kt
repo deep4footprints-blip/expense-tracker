@@ -153,7 +153,7 @@ fun TxnDetailScreen(nav: NavController, id: Long, onBack: () -> Unit) {
     val raw by produceState<com.deep.expense.data.RawMessageEntity?>(null, tx.rawId) { value = tx.rawId?.let { withContext(Dispatchers.IO) { Store.repo.dao.raw(it) } } }
     val linked by produceState<TxnEntity?>(null, tx.linkedTo) { value = tx.linkedTo?.let { withContext(Dispatchers.IO) { Store.repo.dao.txn(it) } } }
     var catDialog by remember { mutableStateOf(false) }
-    var similarAsk by remember { mutableStateOf<String?>(null) }
+    var rememberPayee by remember { mutableStateOf(true) }
     var rename by remember { mutableStateOf(false) }
     var tagDialog by remember { mutableStateOf(false) }
     var noteDialog by remember { mutableStateOf(false) }
@@ -181,6 +181,13 @@ fun TxnDetailScreen(nav: NavController, id: Long, onBack: () -> Unit) {
         }
         item {
             Label("Classification")
+            if (who != null) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                    Text("Remember for all payments ${if (tx.direction == "DEBIT") "to" else "from"} $who")
+                    Muted(if (rememberPayee) "Your category and type apply to past and future ones" else "Only this transaction changes")
+                }
+                Switch(checked = rememberPayee, onCheckedChange = { rememberPayee = it })
+            }
             Row2("Category", Categories.name(tx.category), "set by ${tx.categorySource}") { catDialog = true }
             Divider()
             var flowOpen by remember { mutableStateOf(false) }
@@ -190,7 +197,12 @@ fun TxnDetailScreen(nav: NavController, id: Long, onBack: () -> Unit) {
                     androidx.compose.foundation.layout.Column {
                         (listOf<FlowType?>(null) + listOf(FlowType.EXPENSE, FlowType.INCOME, FlowType.TRANSFER, FlowType.INVESTMENT, FlowType.REFUND, FlowType.FEE, FlowType.EMI)).forEach { f ->
                             Text(f?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Automatic",
-                                Modifier.fillMaxWidth().clickable { scope.launch { Store.repo.setFlow(tx, f) }; flowOpen = false }.padding(vertical = 10.dp))
+                                Modifier.fillMaxWidth().clickable {
+                                    scope.launch {
+                                        Store.repo.setFlow(tx, f)
+                                        if (rememberPayee && who != null && f != null) Store.repo.rememberForPayee(who, tx.direction, null, f)
+                                    }; flowOpen = false
+                                }.padding(vertical = 10.dp))
                         }
                     }
                 })
@@ -239,12 +251,15 @@ fun TxnDetailScreen(nav: NavController, id: Long, onBack: () -> Unit) {
         }
     }
 
-    if (catDialog) CategoryDialog(tx.category, { catDialog = false }) { c -> catDialog = false; if (who != null) similarAsk = c else scope.launch { Store.repo.setCategory(tx, c, false) } }
-    similarAsk?.let { c ->
-        AlertDialog(onDismissRequest = { similarAsk = null }, title = { Text("Apply to all from $who?") },
-            text = { Muted("Creates a rule: $who → ${Categories.name(c)}. Applies to past and future transactions.") },
-            confirmButton = { TextButton(onClick = { scope.launch { Store.repo.setCategory(tx, c, true) }; similarAsk = null }) { Text("All from $who") } },
-            dismissButton = { TextButton(onClick = { scope.launch { Store.repo.setCategory(tx, c, false) }; similarAsk = null }) { Text("Just this one") } })
+    if (catDialog) CategoryDialog(tx.category, { catDialog = false }, includeFlows = false) { c ->
+        catDialog = false
+        scope.launch {
+            Store.repo.setCategory(tx, c, false)
+            // picking a spend category for a person/transfer also makes it count as spend
+            val flow = if (tx.flow == "TRANSFER" || tx.flow == "INCOME" || tx.flow == "EXCLUDED") FlowType.EXPENSE else null
+            if (flow != null) Store.repo.setFlow(tx, flow)
+            if (rememberPayee && who != null) Store.repo.rememberForPayee(who, tx.direction, c, flow)
+        }
     }
     if (rename) TextPrompt("Rename merchant", who ?: "", onDismiss = { rename = false }) { v ->
         rename = false

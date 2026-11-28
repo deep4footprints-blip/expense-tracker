@@ -68,8 +68,9 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
     suspend fun ingest(msgs: List<IncomingMsg>, recompute: Boolean = true): IngestResult = withContext(Dispatchers.IO) {
         var inserted = 0
         val newTxns = mutableListOf<Long>()
+        val start = prefs.historyStart
         for (m in msgs) {
-            if (m.body.isBlank()) continue
+            if (m.body.isBlank() || m.receivedAt < start) continue
             val h = hash(m.sender, m.body, m.receivedAt, m.simId)
             val p = SmsParser.parse(m.sender, m.body, m.receivedAt)
             val sid = Senders.normalise(m.sender)
@@ -139,8 +140,17 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
             }
             val accts = dao.allAccounts().associateBy { it.accountKey }
             val overrides = dao.allOverrides().associateBy { it.key }
-            val rules = dao.allRules().mapNotNull { RulesEngine.decode(it.encoded) }
-            val aliases = dao.allAliases()
+            val rules = dao.allRules().mapNotNull { RulesEngine.decode(it.encoded) }.sortedBy { if (it.name.startsWith("Payee · ")) 0 else 1 }
+            val userAliases = dao.allAliases()
+            // Contact names for phone-number payees (on-device only). Your own renames always win.
+            val contactAliases = contacts?.let { c ->
+                val known = userAliases.map { it.raw }.toSet()
+                txns.mapNotNull { it.counterpartyRaw }.distinct().mapNotNull { cp ->
+                    val k = cp.lowercase(); if (k in known) return@mapNotNull null
+                    c.nameFor(cp)?.let { AliasEntity(k, it, true) }
+                }
+            }.orEmpty()
+            val aliases = userAliases + contactAliases
             val people = aliases.filter { it.isPerson }.map { it.canonical }.toSet()
             val ownKeys = accts.values.filter { it.confirmedOwn != false }.map { it.accountKey }.toSet()
 
@@ -184,6 +194,35 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
             val lastSeen = txns.groupBy { resolveKey(it.accountKey) }.mapValues { e -> e.value.maxOf { it.at } }
             for ((k, ts) in lastSeen) { val a = accts[k ?: continue] ?: continue; if (ts > a.lastSeen) dao.upsertAccount(a.copy(lastSeen = ts)) }
         }
+    }
+
+    /** Optional contact lookup, injected by the app when you allow it. */
+    @Volatile var contacts: com.deep.expense.data.ContactNames? = null
+
+    suspend fun purgeBefore(start: Long) = withContext(Dispatchers.IO) {
+        db.withTransaction { dao.purgeTxnBefore(start); dao.purgeNoticeBefore(start); dao.purgeRawBefore(start) }
+        scheduleRecompute(100)
+    }
+
+    /**
+     * Axio-style payee memory: one rule per payee (and direction) holding your latest category and/or type.
+     * Re-tagging the same payee replaces the rule instead of stacking new ones.
+     */
+    suspend fun rememberForPayee(payee: String, direction: String, category: String?, flow: FlowType?) {
+        val name = "Payee · $payee · ${if (direction == "DEBIT") "out" else "in"}"
+        val existing = dao.allRules().mapNotNull { r -> RulesEngine.decode(r.encoded)?.takeIf { it.name == name } }.firstOrNull()
+        val oldCat = existing?.actions?.firstOrNull { it.type == com.deep.expense.core.ledger.ActionType.SET_CATEGORY }?.value
+        val oldFlow = existing?.actions?.firstOrNull { it.type == com.deep.expense.core.ledger.ActionType.SET_FLOW }?.value
+        val cat = category ?: oldCat
+        val fl = flow?.name ?: oldFlow
+        val actions = listOfNotNull(
+            fl?.let { com.deep.expense.core.ledger.RuleAction(com.deep.expense.core.ledger.ActionType.SET_FLOW, it) },
+            cat?.let { com.deep.expense.core.ledger.RuleAction(com.deep.expense.core.ledger.ActionType.SET_CATEGORY, it) },
+        )
+        val rule = com.deep.expense.core.ledger.Rule(existing?.id ?: 0, name, listOf(
+            com.deep.expense.core.ledger.Condition(com.deep.expense.core.ledger.RuleField.MERCHANT, com.deep.expense.core.ledger.RuleOp.EQUALS, payee),
+            com.deep.expense.core.ledger.Condition(com.deep.expense.core.ledger.RuleField.DIRECTION, com.deep.expense.core.ledger.RuleOp.EQUALS, direction)), true, actions)
+        addRule(rule)
     }
 
     // ------------------------------------------------------------------------------- user actions

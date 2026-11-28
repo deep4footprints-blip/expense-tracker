@@ -10,6 +10,7 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** Manual service locator: one DB, one repository, one app-wide scope. */
 object Store {
@@ -27,5 +28,6 @@ class ExpenseApp : Application() {
         PDFBoxResourceLoader.init(this)
         Notifier.createChannels(this)
         Schedules.ensure(this)
+        if (Store.prefs.useContacts) Store.scope.launch { Store.repo.contacts = com.deep.expense.data.ContactNames.load(this@ExpenseApp) }
     }
 }

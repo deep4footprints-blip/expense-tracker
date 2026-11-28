@@ -148,7 +148,7 @@ object ImportManager {
         val byAmount = existing.groupBy { it.amount }
         val used = HashSet<Long>()
         val last4 = accountKey?.substringAfter(':', "")?.takeIf { it.length == 4 }
-        val rows = result.rows.map { r ->
+        val rows = result.rows.filter { it.epochMillis() >= Store.prefs.historyStart }.map { r ->
             val dir = if (r.isDebit) "DEBIT" else "CREDIT"
             val at = r.epochMillis()
             val window = if (r.time != null) 20 * 60_000L else 36 * 3_600_000L

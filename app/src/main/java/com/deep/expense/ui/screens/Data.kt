@@ -308,6 +308,34 @@ fun SettingsScreen(onBack: () -> Unit) {
             if (p.notificationCapture) Muted("If the switch is greyed out in system settings: App info → ⋮ → Allow restricted settings, then try again.")
         }
         item {
+            Label("Data window")
+            val ist = java.time.ZoneId.of("Asia/Kolkata")
+            fun ms(y: Int, m: Int) = java.time.LocalDate.of(y, m, 1).atStartOfDay(ist).toInstant().toEpochMilli()
+            val opts = listOf(ms(2026, 4), ms(2025, 4), ms(2024, 4), 0L)
+            Picker("Load transactions from", p.historyStart, opts,
+                { when (it) { 0L -> "all history"; ms(2026, 4) -> "1 Apr 2026 (this FY)"; ms(2025, 4) -> "1 Apr 2025 (last FY)"; else -> "1 Apr 2024" } },
+                { v ->
+                    val widened = v < p.historyStart
+                    p.historyStart = v
+                    if (widened) { p.rescanFrom = v; p.purgedBefore = v }
+                    scope.launch { msg = if (widened) "Reading older messages…" else "Removing older data…"; Sync.sweep(ctx, notifyNew = false); Store.repo.scheduleRecompute(100); msg = "Data window updated"; refresh() }
+                }, Modifier.fillMaxWidth())
+            Muted("Messages before this date are ignored and removed from the app. Your SMS inbox is never touched.")
+        }
+        item {
+            Label("Names")
+            val contactsLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+                p.useContacts = ok
+                if (ok) scope.launch { Store.repo.contacts = com.deep.expense.data.ContactNames.load(ctx); Store.repo.scheduleRecompute(100) }
+                refresh()
+            }
+            Row2("Show contact names for phone-number payees", if (p.useContacts) "On" else "Off",
+                "Matches UPI IDs like 98xxxxxx10@ybl to your saved contacts. Read on the phone only.") {
+                if (p.useContacts) { p.useContacts = false; Store.repo.contacts = null; Store.repo.scheduleRecompute(100); refresh() }
+                else contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS)
+            }
+        }
+        item {
             Label("Payments to people")
             Picker("Count as spend below", p.p2pThresholdPaise, listOf(0L, 50_000L, 100_000L, 200_000L, 500_000L),
                 { if (it == 0L) "never (review all)" else Fmt.money(it, force = true) }, { p.p2pThresholdPaise = it; Store.repo.scheduleRecompute(100); refresh() }, Modifier.fillMaxWidth())

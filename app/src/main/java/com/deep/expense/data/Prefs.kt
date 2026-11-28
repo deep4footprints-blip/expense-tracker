@@ -26,6 +26,13 @@ class Prefs(context: Context) {
     var budgetAlerts: Boolean get() = p.getBoolean("budgetAlerts", true); set(v) = p.edit().putBoolean("budgetAlerts", v).apply()
     /** Payments to people below this (paise) count as spend before review. Default ₹1,000. */
     var p2pThresholdPaise: Long get() = p.getLong("p2pThreshold", 100_000); set(v) = p.edit().putLong("p2pThreshold", v).apply()
+    /** Data window start (epoch ms, IST). Default: start of FY 2026-27 (1 Apr 2026). 0 = everything. */
+    var historyStart: Long get() = p.getLong("historyStart", java.time.LocalDate.of(2026, 4, 1).atStartOfDay(java.time.ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli())
+        set(v) = p.edit().putLong("historyStart", v).apply()
+    /** Set when the window is widened: the next sweep re-reads the inbox from here. */
+    var rescanFrom: Long get() = p.getLong("rescanFrom", -1); set(v) = p.edit().putLong("rescanFrom", v).apply()
+    var purgedBefore: Long get() = p.getLong("purgedBefore", 0); set(v) = p.edit().putLong("purgedBefore", v).apply()
+    var useContacts: Boolean get() = p.getBoolean("useContacts", false); set(v) = p.edit().putBoolean("useContacts", v).apply()
     var notificationCapture: Boolean get() = p.getBoolean("notifCapture", false); set(v) = p.edit().putBoolean("notifCapture", v).apply()
 
     var backupTreeUri: String? get() = p.getString("backupTree", null); set(v) = p.edit().putString("backupTree", v).apply()

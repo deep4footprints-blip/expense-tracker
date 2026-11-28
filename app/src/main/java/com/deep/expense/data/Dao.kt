@@ -84,6 +84,11 @@ interface AppDao {
     @Query("SELECT * FROM notice ORDER BY at DESC") fun noticesFlow(): Flow<List<NoticeEntity>>
     @Query("SELECT * FROM notice") suspend fun allNotices(): List<NoticeEntity>
 
+    // ---- data window (FY start)
+    @Query("DELETE FROM raw_message WHERE receivedAt < :before") suspend fun purgeRawBefore(before: Long): Int
+    @Query("DELETE FROM txn WHERE at < :before") suspend fun purgeTxnBefore(before: Long): Int
+    @Query("DELETE FROM notice WHERE at < :before") suspend fun purgeNoticeBefore(before: Long): Int
+
     // ---- restore
     @Query("DELETE FROM raw_message") suspend fun clearRaw()
     @Query("DELETE FROM txn") suspend fun clearTxn()

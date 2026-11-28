@@ -26,9 +26,16 @@ object Sync {
         val prefs = Store.prefs
         val repo = Store.repo
         val initial = !prefs.initialScanDone
-        val since = if (initial) 0L else (prefs.lastSweepAt - 6 * 3_600_000L).coerceAtLeast(0)
+        val start = prefs.historyStart
+        if (start > prefs.purgedBefore) { _progress.value = Progress(true, 0, 0, "Removing data before your start date"); repo.purgeBefore(start); prefs.purgedBefore = start }
+        val rescan = prefs.rescanFrom
+        val since = when {
+            rescan >= 0 -> rescan
+            initial -> start
+            else -> maxOf(start, prefs.lastSweepAt - 6 * 3_600_000L)
+        }
         val startedAt = System.currentTimeMillis()
-        val total = if (initial) SmsReader.inboxCount(context) else 0
+        val total = if (initial || rescan >= 0) SmsReader.inboxCount(context) else 0
         _progress.value = Progress(true, 0, total, if (initial) "Reading your inbox" else "Checking for new messages")
         val newTxns = mutableListOf<Long>()
         var inserted = 0
@@ -48,6 +55,7 @@ object Sync {
         }
         prefs.lastSweepAt = startedAt
         if (initial) prefs.initialScanDone = true
+        if (rescan >= 0) prefs.rescanFrom = -1
         _progress.value = Progress(false, _progress.value.read, total, "Done")
         if (notifyNew && !initial) Notifier.afterIngest(context, newTxns)
         inserted
