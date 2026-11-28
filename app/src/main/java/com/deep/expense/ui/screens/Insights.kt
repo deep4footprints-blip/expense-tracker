@@ -60,6 +60,14 @@ fun InsightsScreen(nav: NavController) {
 
     Screen("Trends", onBack = { nav.popBackStack() }) {
         item {
+            val months = (5 downTo 0).map { YearMonth.now(com.deep.expense.core.insights.Time.IST).minusMonths(it.toLong()) }
+            val cf = remember(facts) { com.deep.expense.core.insights.Insights.cashFlow(facts, months) }
+            com.deep.expense.ui.AxCard {
+                com.deep.expense.ui.CardHeader("Last 6 months")
+                com.deep.expense.ui.MonthBars(months.map { it.month.name.take(3).lowercase().replaceFirstChar { c -> c.uppercase() } }, cf.map { it.spend }, cf.map { it.income })
+            }
+        }
+        item {
             Chips(periodChoices.map { it.label }, period.label) { l -> period = periodChoices.first { it.label == l } }
             Spacer(Modifier.height(12.dp))
             val now = Insights.spend(facts, r)

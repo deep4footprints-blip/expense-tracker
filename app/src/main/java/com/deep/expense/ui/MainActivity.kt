@@ -82,6 +82,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         AppLock.install()
         applySecure()
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = true; isAppearanceLightNavigationBars = true }
         pendingTxn.value = intent.getLongExtra(Notifier.EXTRA_TXN, -1).takeIf { it > 0 }
         setContent { AppTheme { Root(this, pendingTxn.value) { pendingTxn.value = null } } }
     }
@@ -120,12 +121,13 @@ fun Root(activity: MainActivity, openTxn: Long?, consumed: () -> Unit) {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     Scaffold(containerColor = Palette.bg, bottomBar = {
-        if (route in tabs.map { it.route }) NavigationBar(containerColor = Palette.bg) {
+        if (route in tabs.map { it.route }) NavigationBar(containerColor = Palette.surface, tonalElevation = 0.dp) {
             tabs.forEach { t ->
                 NavigationBarItem(selected = route == t.route, onClick = {
                     nav.navigate(t.route) { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true }
                 }, icon = { Icon(t.icon, t.label) }, label = { Text(t.label) },
-                    colors = NavigationBarItemDefaults.colors(indicatorColor = Palette.surface2, selectedIconColor = Palette.gold, selectedTextColor = Palette.gold))
+                    colors = NavigationBarItemDefaults.colors(indicatorColor = Palette.gold.copy(alpha = 0.12f), selectedIconColor = Palette.gold, selectedTextColor = Palette.gold,
+                        unselectedIconColor = Palette.muted, unselectedTextColor = Palette.muted))
             }
         }
     }) { pad ->
@@ -136,7 +138,12 @@ fun Root(activity: MainActivity, openTxn: Long?, consumed: () -> Unit) {
 @Composable
 private fun AppNav(nav: NavHostController, modifier: Modifier) {
     val back: () -> Unit = { nav.popBackStack() }
-    NavHost(nav, startDestination = "home", modifier = modifier) {
+    NavHost(nav, startDestination = "home", modifier = modifier,
+        enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) + androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(200)) { it / 12 } },
+        exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
+        popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) },
+        popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) + androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(200)) { it / 12 } }) {
+        composable("quicktag") { com.deep.expense.ui.screens.QuickTagScreen(nav, back) }
         composable("home") { HomeScreen(nav) }
         composable("spends") { com.deep.expense.ui.screens.SpendsScreen(nav) }
         composable("accountsTab") { AccountsScreen(nav, null) }

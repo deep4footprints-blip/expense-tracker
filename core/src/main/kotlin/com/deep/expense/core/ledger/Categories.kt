@@ -12,6 +12,8 @@ object Categories {
     const val CASH = "flow.cash"
     /** Money to/from people you haven't classified yet: not spend, not income, until you review the person. */
     const val PEOPLE = "flow.people"
+    const val CARD_BILL = "flow.cardbill"
+    const val SELF = "flow.self"
 
     val all: List<Category> = listOf(
         Category("food.delivery", "Food", "Food delivery"),
@@ -55,7 +57,15 @@ object Categories {
         Category(UNCATEGORISED, "Other", "Uncategorised"),
         Category(TRANSFER, "Flows", "Transfer"),
         Category(INVESTMENT, "Flows", "Investment"),
-        Category(INCOME, "Flows", "Income"),
+        Category("income.salary", "Income", "Salary"),
+        Category("income.interest", "Income", "Interest"),
+        Category("income.dividend", "Income", "Dividends and payouts"),
+        Category("income.rent", "Income", "Rent received"),
+        Category("income.business", "Income", "Business and freelance"),
+        Category("income.gift", "Income", "Gifts received"),
+        Category(INCOME, "Income", "Other income"),
+        Category(SELF, "Flows", "Transfer to self"),
+        Category(CARD_BILL, "Flows", "Credit card bill"),
         Category(REFUND, "Flows", "Refund"),
         Category(CASH, "Flows", "Cash withdrawal"),
         Category(PEOPLE, "Flows", "People (not reviewed)"),
@@ -64,6 +74,8 @@ object Categories {
     fun get(id: String?): Category = byId[id] ?: byId[UNCATEGORISED]!!
     fun name(id: String?): String = get(id).name
     fun isFixed(id: String?): Boolean = get(id).fixed
-    val spendCategories get() = all.filter { it.group != "Flows" }
+    val spendCategories get() = all.filter { it.group != "Flows" && it.group != "Income" }
+    val incomeCategories get() = all.filter { it.group == "Income" }
+    fun isIncome(id: String?) = get(id).group == "Income"
     val feeCategories = setOf("fin.fees", "fin.charges")
 }

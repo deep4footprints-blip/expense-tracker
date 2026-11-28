@@ -36,6 +36,7 @@ object Ledger {
     private val investment = Regex("(?i)(zerodha|groww|nextbillion|upstox|rksv|angel ?one|angel ?broking|\\bdhan\\b|raise securities|kotak ?securities|shoonya|finvasia|icici ?direct|icici ?securities|hdfc ?sec|motilal|sharekhan|5paisa|paytm ?money|indmoney|kuvera|\\bcoin by|mutual ?fund|\\bmf\\b|\\bsip\\b|bse ?star|bse limited|nse clearing|nsccl|indian clearing|iccl|\\bcams\\b|kfin|karvy|\\bnps\\b|pran|ppf\\b|nsdl|cdsl|smallcase|wint ?wealth|goldenpi|grip invest|\\bamc\\b|aditya birla sun life|axis mf|hdfc mf|icici pru(dential)? mf|sbi mf|parag parikh|ppfas|nippon india|mirae|uti mf|quant mf|motilal oswal amc)")
     private val selfWords = Regex("(?i)(\\bself\\b|own account|to self|self transfer|\\bown a/c|sweep (in|out)|auto ?sweep|fd (booked|created|opened)|fixed deposit|recurring deposit|\\brd (instal|booked))")
     private val emiWords = Regex("(?i)(\\bemi\\b|loan (repayment|instal)|\\bloan a/c|bajaj fin|home ?loan|car ?loan|personal ?loan)")
+    private val cardBillWords = Regex("(?i)(\\bcred\\b|cred club|dreamplug|credit ?card (bill|payment|dues)|card ?bill ?pay|cc ?bill|billdesk.*card|towards your card)")
     private val cashbackWords = Regex("(?i)(cashback|cash back|reward(s)? credited|points redeemed)")
     private val salaryWords = Regex("(?i)(salary|sal for|payroll|neft.*(pvt|ltd|limited))")
 
@@ -145,6 +146,7 @@ object Ledger {
                 investment.containsMatchIn(h) || invPatterns.any { it.containsMatchIn(h) } -> flow[i] = FlowType.INVESTMENT
                 t.msgType == MsgType.UPI_LITE_LOAD -> flow[i] = FlowType.TRANSFER
                 t.channel == Channel.ATM && t.direction == Direction.DEBIT -> flow[i] = FlowType.TRANSFER
+                t.direction == Direction.DEBIT && t.accountType != AccountType.CREDIT_CARD && cardBillWords.containsMatchIn(h) -> flow[i] = FlowType.TRANSFER
             }
         }
 
@@ -197,9 +199,9 @@ object Ledger {
             var cat: String
             var catSrc: String
             when (f) {
-                FlowType.TRANSFER -> { cat = if (t.channel == Channel.ATM) Categories.CASH else Categories.TRANSFER; catSrc = "flow" }
+                FlowType.TRANSFER -> { cat = if (t.channel == Channel.ATM) Categories.CASH else if (link[i] == LinkType.BILL_PAYMENT_FOR || cardBillWords.containsMatchIn(hay(t))) Categories.CARD_BILL else if (link[i] == LinkType.TRANSFER_PAIR) Categories.SELF else Categories.TRANSFER; catSrc = "flow" }
                 FlowType.INVESTMENT -> { cat = Categories.INVESTMENT; catSrc = "flow" }
-                FlowType.INCOME -> if (person != null) { f = FlowType.TRANSFER; cat = Categories.PEOPLE; catSrc = "people-default" } else { cat = Categories.INCOME; catSrc = "flow" }
+                FlowType.INCOME -> if (person != null) { f = FlowType.TRANSFER; cat = Categories.PEOPLE; catSrc = "people-default" } else { cat = Merchants.incomeCategory(t.body, t.counterpartyRaw); catSrc = "flow" }
                 FlowType.REFUND -> { cat = Categories.REFUND; catSrc = "flow" }
                 FlowType.EMI -> { cat = "fin.emi"; catSrc = "flow" }
                 else -> {
@@ -208,6 +210,7 @@ object Ledger {
                     when {
                         dict != null -> { cat = dict; catSrc = "dictionary" }
                         guess != null -> { cat = guess.category; catSrc = "learned" }
+                        person == null && Merchants.keywordCategory(merchant) != null -> { cat = Merchants.keywordCategory(merchant)!!; catSrc = "keyword" }
                         person != null && t.amount < ctx.p2pSpendThreshold -> { cat = "other.p2p"; catSrc = "small-p2p" }
                         person != null -> { f = FlowType.TRANSFER; cat = Categories.PEOPLE; catSrc = "people-default" }
                         else -> { cat = Categories.UNCATEGORISED; catSrc = "default" }

@@ -79,7 +79,7 @@ fun Screen(title: String, onBack: (() -> Unit)? = null, actions: @Composable () 
                 title = { Text(title, style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = { actions() },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.bg),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.bg, scrolledContainerColor = Palette.bg),
             )
         },
     ) { pad ->
@@ -205,7 +205,12 @@ fun CalendarHeatmap(month: YearMonth, daily: Map<LocalDate, Long>, onDay: (Local
 @Composable
 fun Chips(options: List<String>, selected: String, onSelect: (String) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { o -> FilterChip(selected = o == selected, onClick = { onSelect(o) }, label = { Text(o) }) }
+        options.forEach { o ->
+            val sel = o == selected
+            Text(o, Modifier.padding(vertical = 4.dp).background(if (sel) Palette.text else Palette.surface, RoundedCornerShape(20.dp))
+                .border(1.dp, if (sel) Palette.text else Palette.line, RoundedCornerShape(20.dp)).clickable { onSelect(o) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                color = if (sel) Color.White else Palette.text, fontSize = 13.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
+        }
     }
 }
 
@@ -218,23 +223,6 @@ fun <T> Picker(label: String, value: T, options: List<T>, display: (T) -> String
             options.forEach { o -> DropdownMenuItem(text = { Text(display(o)) }, onClick = { open = false; onPick(o) }) }
         }
     }
-}
-
-/** Category picker dialog grouped by category group. */
-@Composable
-fun CategoryDialog(current: String?, onDismiss: () -> Unit, includeFlows: Boolean = false, onPick: (String) -> Unit) {
-    val cats = if (includeFlows) Categories.all else Categories.spendCategories
-    AlertDialog(onDismissRequest = onDismiss, confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }, title = { Text("Category") }, text = {
-        LazyColumn(Modifier.heightIn(max = 480.dp)) {
-            cats.groupBy { it.group }.forEach { (g, list) ->
-                item { Label(g) }
-                items(list) { c ->
-                    Text(c.name, Modifier.fillMaxWidth().clickable { onPick(c.id) }.padding(vertical = 10.dp),
-                        color = if (c.id == current) Palette.gold else Palette.text)
-                }
-            }
-        }
-    })
 }
 
 @Composable

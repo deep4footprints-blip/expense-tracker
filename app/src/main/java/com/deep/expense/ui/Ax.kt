@@ -17,6 +17,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -44,28 +51,32 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
-/** Category look: one emoji and one colour per group, like Axio's category chips. */
+/** Category look: one icon and one colour per category, shown in a soft circle (Axio-style chips). */
 object CatStyle {
-    private val group = mapOf(
-        "Food" to ("🍔" to Color(0xFFE59A5B)), "Home" to ("🏠" to Color(0xFF7FA7E8)), "Utilities" to ("💡" to Color(0xFFE8C872)),
-        "Transport" to ("🚕" to Color(0xFF5FC6C6)), "Shopping" to ("🛍️" to Color(0xFFB48CE0)), "Health" to ("💊" to Color(0xFF6CC28A)),
-        "Life" to ("🎬" to Color(0xFFE26D8F)), "Financial" to ("🏦" to Color(0xFF9AA7B8)), "Other" to ("📦" to Color(0xFF9A9A9A)),
+    private val I = Icons.Rounded
+    private val icons: Map<String, ImageVector> = mapOf(
+        "food.delivery" to I.DeliveryDining, "food.dining" to I.Restaurant, "food.groceries" to I.LocalGroceryStore, "food.cafe" to I.LocalCafe,
+        "home.rent" to I.House, "home.maintenance" to I.Apartment, "home.help" to I.CleaningServices, "home.services" to I.Handyman, "home.furnishing" to I.Chair,
+        "util.electricity" to I.Bolt, "util.mobile" to I.PhoneAndroid, "util.broadband" to I.Wifi, "util.ott" to I.LiveTv, "util.gas" to I.LocalFireDepartment, "util.water" to I.WaterDrop,
+        "transport.cabs" to I.LocalTaxi, "transport.fuel" to I.LocalGasStation, "transport.transit" to I.Train, "transport.tolls" to I.LocalParking, "transport.service" to I.CarRepair,
+        "shop.ecommerce" to I.ShoppingBag, "shop.apparel" to I.Checkroom, "shop.electronics" to I.Devices, "shop.personal" to I.Spa,
+        "health.pharmacy" to I.LocalPharmacy, "health.doctor" to I.MedicalServices, "health.fitness" to I.FitnessCenter, "health.insurance" to I.HealthAndSafety,
+        "life.entertainment" to I.Movie, "life.travel" to I.Flight, "life.education" to I.School, "life.gifts" to I.CardGiftcard, "life.family" to I.FamilyRestroom,
+        "fin.emi" to I.CalendarMonth, "fin.fees" to I.CreditCard, "fin.charges" to I.AccountBalance, "fin.taxes" to Icons.AutoMirrored.Rounded.ReceiptLong,
+        "other.p2p" to I.Person, Categories.UNCATEGORISED to I.QuestionMark,
+        Categories.TRANSFER to I.SwapHoriz, Categories.SELF to I.SyncAlt, Categories.CARD_BILL to I.CreditScore, Categories.INVESTMENT to Icons.AutoMirrored.Rounded.TrendingUp,
+        Categories.REFUND to Icons.AutoMirrored.Rounded.Undo, Categories.CASH to I.LocalAtm, Categories.PEOPLE to I.Group,
+        "income.salary" to I.Work, "income.interest" to I.Savings, "income.dividend" to Icons.AutoMirrored.Rounded.ShowChart, "income.rent" to I.Key,
+        "income.business" to I.Storefront, "income.gift" to I.Redeem, Categories.INCOME to I.Payments,
     )
-    private val specific = mapOf(
-        "food.groceries" to "🛒", "food.cafe" to "☕", "food.dining" to "🍽️", "home.rent" to "🔑", "home.help" to "🧹",
-        "util.mobile" to "📱", "util.broadband" to "🌐", "util.ott" to "📺", "util.gas" to "🔥", "util.water" to "🚰",
-        "transport.fuel" to "⛽", "transport.transit" to "🚇", "transport.tolls" to "🅿️", "transport.service" to "🔧",
-        "shop.ecommerce" to "📦", "shop.apparel" to "👕", "shop.electronics" to "💻", "shop.personal" to "💇",
-        "health.doctor" to "🩺", "health.fitness" to "🏋️", "health.insurance" to "🛡️", "life.travel" to "✈️", "life.education" to "🎓",
-        "life.gifts" to "🎁", "life.family" to "👪", "fin.emi" to "📆", "fin.fees" to "💳", "fin.taxes" to "🧾", "other.p2p" to "👤",
-        Categories.UNCATEGORISED to "❔", Categories.TRANSFER to "🔁", Categories.INVESTMENT to "📈", Categories.INCOME to "💰",
-        Categories.REFUND to "↩️", Categories.CASH to "💵", Categories.PEOPLE to "👥",
+    private val groupColor = mapOf(
+        "Food" to Color(0xFFEA9648), "Home" to Color(0xFF6591ED), "Utilities" to Color(0xFFE2A400), "Transport" to Color(0xFF00A6B4),
+        "Shopping" to Color(0xFFAA00FF), "Health" to Color(0xFF2EAF6B), "Life" to Color(0xFFE5487D), "Financial" to Color(0xFF607D8B),
+        "Other" to Color(0xFF8D8D8D), "Income" to Color(0xFF539600), "Flows" to Color(0xFF4456E3),
     )
-    fun emoji(id: String?): String = specific[id] ?: group[Categories.get(id).group]?.first ?: "📦"
-    fun color(id: String?): Color = when (id) {
-        Categories.INCOME -> Palette.down; Categories.INVESTMENT -> Palette.blue; Categories.TRANSFER, Categories.PEOPLE -> Palette.muted
-        else -> group[Categories.get(id).group]?.second ?: Palette.muted
-    }
+    fun icon(id: String?): ImageVector = icons[id] ?: I.Category
+    fun color(id: String?): Color = groupColor[Categories.get(id).group] ?: Palette.muted
+    fun emoji(id: String?): String = ""
 }
 
 val accountSwatches = listOf(0xFF7FA7E8, 0xFFE8C872, 0xFF6CC28A, 0xFFE26D5A, 0xFFB48CE0, 0xFF5FC6C6, 0xFFE59A5B, 0xFFE26D8F).map { it.toInt() }
@@ -74,8 +85,8 @@ fun accountColor(a: AccountEntity?): Color = a?.color?.let { Color(it) } ?: Pale
 @Composable
 fun AxCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(Palette.surface)
-            .border(1.dp, Palette.line, RoundedCornerShape(18.dp)).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(16.dp),
+        modifier.fillMaxWidth().padding(vertical = 6.dp).shadow(1.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Palette.surface)
+            .border(1.dp, Palette.line, RoundedCornerShape(16.dp)).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(16.dp),
         content = content,
     )
 }
@@ -96,7 +107,12 @@ fun Bubble(text: String, color: Color, size: Dp = 40.dp) {
 }
 
 @Composable
-fun CatIcon(category: String?, size: Dp = 40.dp) = Bubble(CatStyle.emoji(category), CatStyle.color(category), size)
+fun CatIcon(category: String?, size: Dp = 40.dp) {
+    val c = CatStyle.color(category)
+    Box(Modifier.size(size).clip(CircleShape).background(c.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+        Icon(CatStyle.icon(category), Categories.name(category), tint = c, modifier = Modifier.size(size * 0.55f))
+    }
+}
 
 @Composable
 fun InitialIcon(name: String, color: Color, size: Dp = 40.dp) = Bubble(name.trim().firstOrNull()?.uppercase() ?: "?", color, size)

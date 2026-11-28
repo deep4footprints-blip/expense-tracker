@@ -1,6 +1,8 @@
 package com.deep.expense.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -50,8 +52,6 @@ fun HomeScreen(nav: NavController) {
     val month = Time.month(ym)
     val home = remember(facts) { Insights.home(facts, today) }
     val income = remember(facts) { facts.filter { it.at in month && it.isLive && it.flow == com.deep.expense.core.model.FlowType.INCOME }.sumOf { it.amount } }
-    val people = remember(txns) { summarisePeople(txns) }
-    val uncat = remember(facts) { facts.filter { it.isLive && it.countsAsSpend && it.category == Categories.UNCATEGORISED && it.at in month } }
     val bills = remember(reminders, notices, txns) { Bills.build(reminders, notices, txns, ym.minusMonths(1), ym.plusMonths(1), today) }
     val openBills = bills.filter { it.status != BillStatus.PAID && !it.income }
     val budget = Store.prefs.overallBudget
@@ -67,41 +67,63 @@ fun HomeScreen(nav: NavController) {
             if (progress.running) { Muted("${progress.phase}… ${progress.read}"); LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 6.dp)) }
             else if (updating) Muted("Updating your totals…")
         }
-        // ---- summary card
+        // ---- hero summary (Axio-style gradient card)
         item {
-            AxCard(onClick = { nav.navigate("spends") }) {
-                BigAmount("Spent in ${ym.format(DateTimeFormatter.ofPattern("MMMM"))}", home.mtd)
-                Row(verticalAlignment = Alignment.CenterVertically) { Muted("vs same day last month "); Delta(home.mtd, home.sameDayLastMonth) }
+            val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(shape)
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Palette.heroTop, Palette.heroBottom)))
+                .clickable { nav.navigate("spends") }.padding(18.dp)) {
+                val w = androidx.compose.ui.graphics.Color.White
+                Text("Spent in ${ym.format(DateTimeFormatter.ofPattern("MMMM"))}", color = w.copy(alpha = 0.85f), fontSize = 13.sp)
+                Text(Fmt.money(home.mtd), color = w, fontSize = 36.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                val diff = home.mtd - home.sameDayLastMonth
+                Text((if (diff >= 0) "▲ " else "▼ ") + Fmt.money(kotlin.math.abs(diff)) + " vs this day last month", color = w.copy(alpha = 0.85f), fontSize = 13.sp)
                 if (budget > 0) {
                     Spacer(Modifier.height(12.dp))
-                    val frac = home.mtd.toFloat() / budget
-                    ThinBar(frac, if (frac >= 1f) Palette.up else if (frac >= 0.8f) Palette.gold else Palette.down)
-                    Spacer(Modifier.height(6.dp))
-                    Row {
-                        Muted(if (home.mtd > budget) "Over spent by ${Fmt.money(home.mtd - budget)}" else "of ${Fmt.money(budget)} budget", Modifier.weight(1f))
-                        val safe = ((budget - home.mtd - committed) / daysLeft).coerceAtLeast(0)
-                        Text("Safe to spend ${Fmt.money(safe)}/day", color = Palette.gold, fontSize = 13.sp)
+                    val frac = (home.mtd.toFloat() / budget).coerceIn(0f, 1f)
+                    Box(Modifier.fillMaxWidth().height(8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(w.copy(alpha = 0.25f))) {
+                        Box(Modifier.fillMaxWidth(frac).height(8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Palette.lime, Palette.limeEnd))))
                     }
-                } else Text("Set a monthly budget", color = Palette.gold, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp).clickable { nav.navigate("plan") })
-                Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(6.dp))
+                    val safe = ((budget - home.mtd - committed) / daysLeft).coerceAtLeast(0)
+                    Row {
+                        Text(if (home.mtd > budget) "Over spent by ${Fmt.money(home.mtd - budget)}" else "of ${Fmt.money(budget)} budget", color = w.copy(alpha = 0.85f), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text("Safe to spend ${Fmt.money(safe)}/day", color = w, fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    }
+                } else Text("Set a monthly budget →", color = w, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp).clickable { nav.navigate("plan") })
+                Spacer(Modifier.height(14.dp))
                 Row {
-                    Column(Modifier.weight(1f)) { Muted("Income"); Text(Fmt.money(income), color = Palette.down) }
-                    Column(Modifier.weight(1f)) { Muted("Projected spend"); Text(Fmt.money(home.projected)) }
-                    Column(Modifier.weight(1f)) { Muted("Bills left"); Text(Fmt.money(committed)) }
+                    Column(Modifier.weight(1f)) { Text("Income", color = w.copy(alpha = 0.75f), fontSize = 12.sp); Text(Fmt.money(income), color = w, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
+                    Column(Modifier.weight(1f)) { Text("Projected", color = w.copy(alpha = 0.75f), fontSize = 12.sp); Text(Fmt.money(home.projected), color = w, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
+                    Column(Modifier.weight(1f)) { Text("Bills left", color = w.copy(alpha = 0.75f), fontSize = 12.sp); Text(Fmt.money(committed), color = w, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
                 }
             }
         }
-        // ---- nudges (Axio's "Categorize quickly!" and missed-transaction prompts)
-        if (people.isNotEmpty()) item {
-            AxCard(onClick = { nav.navigate("tidy") }) {
-                Text("${Fmt.money(people.sumOf { it.out })} sent to ${people.size} people isn't counted yet", color = Palette.gold)
-                Muted("Tag each person once: family, rent, a shop, or you. The app remembers.")
+        // ---- the one habit that keeps totals right
+        val queue = toTagQueue(txns, Store.prefs.historyStart)
+        if (queue.isNotEmpty()) item {
+            AxCard(onClick = { nav.navigate("quicktag") }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${queue.size} transactions to tag", style = MaterialTheme.typography.titleMedium)
+                        Muted("${Fmt.money(queue.sumOf { it.amount })} · biggest first · about ${(queue.size / 6).coerceAtLeast(1)} min")
+                    }
+                    Button(onClick = { nav.navigate("quicktag") }, shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) { Text("Tag now") }
+                }
+                Spacer(Modifier.height(8.dp))
+                queue.take(3).forEach { t -> AxTxnRow(t, accounts, showDate = true) { nav.navigate("quicktag") } }
             }
         }
-        if (uncat.isNotEmpty()) item {
-            AxCard(onClick = { Drill.pending = Drill.Filter("Uncategorised", category = Categories.UNCATEGORISED, from = month.from, to = month.to); nav.navigate("activity") }) {
-                Text("Categorize quickly!", color = Palette.gold)
-                Muted("${uncat.size} spends worth ${Fmt.money(uncat.sumOf { it.amount })} this month have no category")
+        // ---- pace chart
+        item {
+            AxCard(onClick = { nav.navigate("spends") }) {
+                CardHeader("Spending pace", "Details ›") { nav.navigate("spends") }
+                val pace = remember(facts) {
+                    fun daily(y: YearMonth) = (1..y.lengthOfMonth()).map { d -> Insights.spend(facts, Time.days(y.atDay(d), y.atDay(d).plusDays(1))) }
+                    daily(ym) to daily(ym.minusMonths(1))
+                }
+                CumulativeChart(pace.first, pace.second, today.dayOfMonth)
             }
         }
         if (missed.isNotEmpty() || reviewCount > 0) item {
@@ -132,11 +154,27 @@ fun HomeScreen(nav: NavController) {
         // ---- categories
         item {
             AxCard(onClick = { nav.navigate("spends") }) {
-                CardHeader("Top categories", "Spends ›") { nav.navigate("spends") }
+                CardHeader("Where it went", "Spends ›") { nav.navigate("spends") }
                 val cats = remember(facts) { categorySlices(facts, month.from, month.to) }
                 val total = cats.sumOf { it.amount }.coerceAtLeast(1)
                 if (cats.isEmpty()) Muted("No spends yet this month")
-                cats.take(4).forEach { s -> CategoryLine(s.key, s.amount, s.count, total) }
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    val top = cats.take(5)
+                    val slices = top.map { DonutSlice(Categories.name(it.key), it.amount, CatStyle.color(it.key), it.key) } +
+                        listOfNotNull(cats.drop(5).sumOf { it.amount }.takeIf { it > 0 }?.let { DonutSlice("Others", it, Palette.faint) })
+                    DonutChart(slices, "This month", Fmt.compact(total), 140.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        top.forEach { s ->
+                            Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(CatStyle.icon(s.key), null, tint = CatStyle.color(s.key), modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(Categories.name(s.key), Modifier.weight(1f), fontSize = 12.sp, maxLines = 1)
+                                Text("${s.amount * 100 / total}%", fontSize = 12.sp, color = Palette.muted)
+                            }
+                        }
+                    }
+                }
             }
         }
         // ---- recent

@@ -11,22 +11,19 @@ import com.deep.expense.data.TxnEntity
 
 @Composable
 fun rememberFacts(): List<Fact> {
-    val flow = remember { Store.repo.factsFlow() }
-    val v by flow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val v by Store.repo.factsState.collectAsStateWithLifecycle()
     return v
 }
 
 @Composable
 fun rememberTxns(): List<TxnEntity> {
-    val flow = remember { Store.repo.dao.txnsFlow() }
-    val v by flow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val v by Store.repo.txnsState.collectAsStateWithLifecycle()
     return v
 }
 
 @Composable
 fun rememberAccounts(): Map<String, AccountEntity> {
-    val flow = remember { Store.repo.dao.accountsFlow() }
-    val v by flow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val v by Store.repo.accountsState.collectAsStateWithLifecycle()
     return remember(v) { v.associateBy { it.accountKey } }
 }
 

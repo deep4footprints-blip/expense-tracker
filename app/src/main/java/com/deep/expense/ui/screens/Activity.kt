@@ -6,6 +6,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import com.deep.expense.ui.AxCard
+import com.deep.expense.ui.TagPicker
+import com.deep.expense.ui.suggestionsFor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -161,6 +164,7 @@ fun TxnDetailScreen(nav: NavController, id: Long, onBack: () -> Unit) {
     var noteDialog by remember { mutableStateOf(false) }
     var showReceipt by remember { mutableStateOf(false) }
     val who = tx.merchant ?: tx.person
+    val txnsAll = rememberTxns()
 
     val receiptPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) scope.launch(Dispatchers.IO) {
@@ -182,36 +186,15 @@ fun TxnDetailScreen(nav: NavController, id: Long, onBack: () -> Unit) {
             if (!tx.live) Text("Not counted: ${tx.linkType?.lowercase()?.replace('_', ' ') ?: if (tx.status != "SUCCESS") tx.status.lowercase() else "excluded"}", color = Palette.gold)
         }
         item {
-            Label("Classification")
-            if (who != null) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                    Text("Remember for all payments ${if (tx.direction == "DEBIT") "to" else "from"} $who")
-                    Muted(if (rememberPayee) "Your category and type apply to past and future ones" else "Only this transaction changes")
+            AxCard {
+                Text("Tag this transaction", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                TagPicker(tx, remember(tx, txnsAll) { suggestionsFor(tx, txnsAll) }, rememberPayee, { rememberPayee = it }) { f, c ->
+                    scope.launch { Store.repo.applyTag(tx, f, c, rememberPayee) }
                 }
-                Switch(checked = rememberPayee, onCheckedChange = { rememberPayee = it })
-            }
-            Row2("Category", Categories.name(tx.category), "set by ${tx.categorySource}") { catDialog = true }
-            Divider()
-            var flowOpen by remember { mutableStateOf(false) }
-            Row2("Flow", tx.flow.lowercase().replaceFirstChar { it.uppercase() }, if (ov?.flow != null) "your override" else "automatic") { flowOpen = true }
-            if (flowOpen) AlertDialog(onDismissRequest = { flowOpen = false }, confirmButton = { TextButton(onClick = { flowOpen = false }) { Text("Close") } },
-                title = { Text("What is this?") }, text = {
-                    androidx.compose.foundation.layout.Column {
-                        (listOf<FlowType?>(null) + listOf(FlowType.EXPENSE, FlowType.INCOME, FlowType.TRANSFER, FlowType.INVESTMENT, FlowType.REFUND, FlowType.FEE, FlowType.EMI)).forEach { f ->
-                            Text(f?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Automatic",
-                                Modifier.fillMaxWidth().clickable {
-                                    scope.launch {
-                                        Store.repo.setFlow(tx, f)
-                                        if (rememberPayee && who != null && f != null) Store.repo.rememberForPayee(who, tx.direction, null, f)
-                                    }; flowOpen = false
-                                }.padding(vertical = 10.dp))
-                        }
-                    }
-                })
-            Divider()
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.foundation.layout.Column(Modifier.weight(1f)) { Text("Count this"); Muted("Turn off to hide it from all totals") }
-                Switch(checked = ov?.excluded != true, onCheckedChange = { on -> scope.launch { Store.repo.setExcluded(tx.key, !on) } })
+                Spacer(Modifier.height(4.dp))
+                Muted(if (tx.countsAsSpend) "Counted in your spends" else if (tx.flow == "INCOME") "Counted in your income" else "Not counted in spends" +
+                    " · tagged by ${when { tx.categorySource == "user" -> "you"; tx.categorySource.startsWith("rule") -> "your rule"; tx.categorySource == "dictionary" -> "merchant list"; tx.categorySource == "keyword" -> "shop name"; tx.categorySource == "learned" -> "your past tags"; else -> "default" }}")
             }
         }
         item {
@@ -253,16 +236,6 @@ fun TxnDetailScreen(nav: NavController, id: Long, onBack: () -> Unit) {
         }
     }
 
-    if (catDialog) CategoryDialog(tx.category, { catDialog = false }, includeFlows = false) { c ->
-        catDialog = false
-        scope.launch {
-            Store.repo.setCategory(tx, c, false)
-            // picking a spend category for a person/transfer also makes it count as spend
-            val flow = if (tx.flow == "TRANSFER" || tx.flow == "INCOME" || tx.flow == "EXCLUDED") FlowType.EXPENSE else null
-            if (flow != null) Store.repo.setFlow(tx, flow)
-            if (rememberPayee && who != null) Store.repo.rememberForPayee(who, tx.direction, c, flow)
-        }
-    }
     if (rename) TextPrompt("Rename merchant", who ?: "", onDismiss = { rename = false }) { v ->
         rename = false
         if (v.isNotBlank()) scope.launch { if (who != null) Store.repo.renameMerchant(who, v.trim(), tx.person != null) else Store.repo.setMerchantOverride(tx, v.trim()) }

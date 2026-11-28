@@ -61,6 +61,11 @@ fun SpendsScreen(nav: NavController) {
                 Spacer(Modifier.height(8.dp))
                 Picker("Account", acct, acctLabels, { it }, { acct = it }, Modifier.fillMaxWidth())
             }
+            AxCard {
+                CardHeader(if (income) "Credits by day" else "Spends by day")
+                val byDay = remember(rows, ym) { (1..ym.lengthOfMonth()).map { d -> val r0 = Time.days(ym.atDay(d), ym.atDay(d).plusDays(1)); rows.filter { it.at in r0 }.sumOf { it.amount } } }
+                DailyBars(byDay, if (ym == YearMonth.from(today)) today.dayOfMonth - 1 else null, color = if (income) Palette.down else Palette.blue)
+            }
             Chips(listOf("Categories", "Merchants", "Transactions"), view) { view = it }
             Spacer(Modifier.height(4.dp))
         }
@@ -68,6 +73,20 @@ fun SpendsScreen(nav: NavController) {
             "Categories" -> {
                 val cats = rows.groupBy { it.category }.map { (k, v) -> Triple(k, v.sumOf { it.amount }, v.size) }.sortedByDescending { it.second }
                 if (cats.isEmpty()) item { EmptyNote(if (income) "No credits this month" else "No spends this month") }
+                else item {
+                    var sel by remember(ym, mode) { mutableStateOf<String?>(null) }
+                    AxCard {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            val sl = cats.take(7).map { DonutSlice(com.deep.expense.core.ledger.Categories.name(it.first), it.second, CatStyle.color(it.first), it.first) } +
+                                listOfNotNull(cats.drop(7).sumOf { it.second }.takeIf { it > 0 }?.let { DonutSlice("Others", it, Palette.faint) })
+                            val s = cats.firstOrNull { it.first == sel }
+                            DonutChart(sl, s?.let { com.deep.expense.core.ledger.Categories.name(it.first) } ?: (if (income) "Received" else "Spent"),
+                                Fmt.money(s?.second ?: total), 210.dp, sel) { sel = it }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        StackBar(cats.map { DonutSlice(it.first, it.second, CatStyle.color(it.first), it.first) })
+                    }
+                }
                 items(cats, key = { "c" + it.first }) { (k, amt, n) ->
                     CategoryLine(k, amt, n, total.coerceAtLeast(1)) {
                         Drill.pending = Drill.Filter("${com.deep.expense.core.ledger.Categories.name(k)} · ${ym.month.name.lowercase().replaceFirstChar { it.uppercase() }}", category = k, from = r.from, to = r.to,

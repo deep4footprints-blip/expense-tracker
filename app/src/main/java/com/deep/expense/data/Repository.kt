@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -361,10 +362,32 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
         return "$inst $kind ••$last"
     }
 
-    fun factsFlow(): Flow<List<Fact>> = combine(dao.txnsFlow(), dao.accountsFlow()) { txns, accts ->
-        val am = accts.associateBy { it.accountKey }
-        txns.map { it.toFact(accountLabel(it.accountKey, am)) }
-    }.flowOn(Dispatchers.Default)
+    fun factsFlow(): Flow<List<Fact>> = factsState
+
+    // Shared, always-warm streams: every screen reads the same in-memory lists, so tabs open instantly.
+    private val shareScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default)
+    val txnsState: kotlinx.coroutines.flow.StateFlow<List<TxnEntity>> by lazy {
+        dao.txnsFlow().flowOn(Dispatchers.IO).stateIn(shareScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
+    }
+    val accountsState: kotlinx.coroutines.flow.StateFlow<List<AccountEntity>> by lazy {
+        dao.accountsFlow().flowOn(Dispatchers.IO).stateIn(shareScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
+    }
+    val factsState: kotlinx.coroutines.flow.StateFlow<List<Fact>> by lazy {
+        combine(txnsState, accountsState) { txns, accts ->
+            val am = accts.associateBy { it.accountKey }
+            txns.map { it.toFact(accountLabel(it.accountKey, am)) }
+        }.flowOn(Dispatchers.Default).stateIn(shareScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
+    }
+
+    /**
+     * One-tap tagging (Axio style): Spend + category, Not a spend (transfer / self / card bill / investment / refund / cash / ignore),
+     * or Income + type. With [remember], every past and future payment to/from the same payee gets the same tag.
+     */
+    suspend fun applyTag(t: TxnEntity, flow: FlowType, category: String, remember: Boolean) {
+        editOverride(t.key) { it.copy(flow = if (flow == FlowType.EXCLUDED) null else flow.name, category = category, excluded = flow == FlowType.EXCLUDED) }
+        val who = t.merchant ?: t.person
+        if (remember && who != null) { rememberForPayee(who, t.direction, category, flow); scheduleRecompute(150) }
+    }
 
     suspend fun facts(): List<Fact> = withContext(Dispatchers.IO) {
         val am = dao.allAccounts().associateBy { it.accountKey }

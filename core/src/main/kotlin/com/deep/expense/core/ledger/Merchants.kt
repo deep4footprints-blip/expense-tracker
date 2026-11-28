@@ -89,7 +89,77 @@ object Merchants {
         s("late (payment )?fee|finance charge|interest charged|annual fee|joining fee|overlimit|cash advance fee", "Card fees", "fin.fees"),
         s("sms (alert )?charges|min(imum)? balance|non-maintenance|amb charges|atm charges|debit card (annual )?fee|ecs return|nach return|bounce charges|cheque return", "Bank charges", "fin.charges"),
         s("convenience fee|platform fee", "Convenience fees", "fin.fees"),
+        // ---- more Indian merchants (v11)
+        s("faasos|behrouz|rebel foods|oven story", "Rebel Foods", "food.delivery"), s("magicpin", "magicpin", "food.dining"),
+        s("chai ?point", "Chai Point", "food.cafe"), s("wow ?momo", "Wow! Momo", "food.dining"), s("subway", "Subway", "food.dining"),
+        s("taco bell", "Taco Bell", "food.dining"), s("baskin|naturals ice|ice ?cream", "Ice cream", "food.cafe"), s("theobroma", "Theobroma", "food.cafe"),
+        s("freshtohome", "FreshToHome", "food.groceries"), s("big ?bazaar", "Big Bazaar", "food.groceries"), s("more retail|more supermarket", "More", "food.groceries"),
+        s("spencer", "Spencer's", "food.groceries"), s("star bazaar", "Star Bazaar", "food.groceries"), s("ratnadeep", "Ratnadeep", "food.groceries"),
+        s("nilgiris", "Nilgiris", "food.groceries"), s("metro cash", "Metro Cash & Carry", "food.groceries"), s("lulu", "Lulu", "food.groceries"),
+        s("vishal mega", "Vishal Mega Mart", "food.groceries"), s("flipkart minutes", "Flipkart Minutes", "food.groceries"),
+        s("bata", "Bata", "shop.apparel"), s("\\bnike\\b", "Nike", "shop.apparel"), s("adidas", "Adidas", "shop.apparel"), s("puma", "Puma", "shop.apparel"),
+        s("snitch", "Snitch", "shop.apparel"), s("souled store", "The Souled Store", "shop.apparel"), s("fabindia", "Fabindia", "shop.apparel"),
+        s("purplle", "Purplle", "shop.personal"), s("mamaearth|honasa", "Mamaearth", "shop.personal"), s("tira\\b", "Tira", "shop.personal"),
+        s("samsung", "Samsung", "shop.electronics"), s("oneplus", "OnePlus", "shop.electronics"), s("xiaomi|\\bmi store", "Xiaomi", "shop.electronics"),
+        s("boat lifestyle|imagine marketing", "boAt", "shop.electronics"), s("wakefit", "Wakefit", "home.furnishing"), s("home ?centre", "Home Centre", "home.furnishing"),
+        s("livspace", "Livspace", "home.furnishing"), s("rentomojo|furlenco", "Furniture rental", "home.furnishing"),
+        s("zoomcar|revv", "Self-drive rental", "transport.cabs"), s("yulu|bounce|vogo", "Bike rental", "transport.cabs"), s("\\buts\\b|railway", "Indian Railways", "transport.transit"),
+        s("best bus|chalo", "Bus pass", "transport.transit"), s("physics ?wallah|vedantu|toppr|whitehat", "Online learning", "life.education"),
+        s("truemeds", "Truemeds", "health.pharmacy"), s("healthians|redcliffe|orange health", "Lab tests", "health.doctor"), s("healthifyme", "HealthifyMe", "health.fitness"),
+        s("aha\\b|hoichoi|lionsgate|discovery\\+", "OTT", "util.ott"), s("chatgpt|openai|claude|anthropic|notion|canva|microsoft|adobe", "Software subscription", "util.ott"),
+        s("passport|uidai|aadhaar|rto\\b|parivahan", "Govt services", "fin.taxes"), s("ketto|milaap|give ?india|donation|temple|devasthan|\\btrust\\b|foundation", "Donation", "life.gifts"),
+        s("dream ?11|my11circle|mpl\\b|rummy|poker|winzo", "Gaming apps", "life.entertainment"),
+        s("lazypay|simpl\\b|zestmoney|slice\\b", "Pay later", "fin.emi"), s("home credit|tata capital|hdb financial|idfc first loan", "Loan EMI", "fin.emi"),
     )
+
+    // Generic shop-type words for merchants the dictionary doesn't know (e.g. "SAI KRUPA MEDICAL", "HOTEL AMBER").
+    private val keywordCats: List<Pair<Regex, String>> = listOf(
+        Regex("medical|pharma|chemist|drug") to "health.pharmacy",
+        Regex("hospital|clinic|dental|diagnostic|patholog|\\blab\\b|nursing|physio|dr\\.? ") to "health.doctor",
+        Regex("restaurant|dhaba|kitchen|biryani|pizza|caterer|bhojanalaya|thali|food court|\\bbar\\b|brew|pub\\b|grill") to "food.dining",
+        Regex("cafe|coffee|\\btea\\b|chai|bakery|bakers|sweets|mithai|juice|ice ?cream|snacks|chaat") to "food.cafe",
+        Regex("kirana|provision|general store|supermarket|super market|\\bmart\\b|grocery|vegetable|fruits?\\b|dairy|milk|\\bstores?\\b|traders") to "food.groceries",
+        Regex("petrol|fuel|filling|service station|\\bhp\\b|\\bcng\\b") to "transport.fuel",
+        Regex("salon|parlou?r|spa\\b|beauty|barber|hair") to "shop.personal",
+        Regex("hotel|resort|lodge|inn\\b|stay|tours|travels") to "life.travel",
+        Regex("garment|fashion|boutique|footwear|shoes|tailor|textile|cloth|saree|apparel") to "shop.apparel",
+        Regex("electronic|mobile|computer|digital|telecom") to "shop.electronics",
+        Regex("hardware|electrical|plumb|furniture|paint|glass|plywood|sanitary") to "home.services",
+        Regex("laundry|dry ?clean|wash") to "home.services",
+        Regex("stationer|book|xerox|print") to "life.education",
+        Regex("school|academy|classes|coaching|institute|tuition") to "life.education",
+        Regex("gym|fitness|yoga|sports") to "health.fitness",
+        Regex("auto\\b|taxi|cab\\b|rickshaw") to "transport.cabs",
+        Regex("parking") to "transport.tolls",
+        Regex("wine|liquor|beer|spirits") to "life.entertainment",
+        Regex("cinema|theatre|multiplex|gaming|club") to "life.entertainment",
+        Regex("gift|florist|flower") to "life.gifts",
+        Regex("society|chs\\b|co-?op hsg|maintenance|association") to "home.maintenance",
+        Regex("insurance") to "health.insurance",
+    )
+
+    /** Category from shop-type words in the merchant name, when nothing better is known. */
+    fun keywordCategory(name: String?): String? {
+        val t = name?.lowercase() ?: return null
+        return keywordCats.firstOrNull { it.first.containsMatchIn(t) }?.second
+    }
+
+    private val salary = Regex("(?i)(salary|\\bsal\\b|sal[ -]?cr|payroll|stipend|wages)")
+    private val interest = Regex("(?i)(interest (credited|paid|cr)|int\\.? ?(pd|cr|paid)|\\bsb int|savings interest|fd interest|int on)")
+    private val dividend = Regex("(?i)(dividend|\\bdiv\\b|ach cr.*(ltd|limited)|nach cr.*(ltd|limited)|buyback|redemption|refund of (mf|units))")
+    private val rentIn = Regex("(?i)\\brent\\b")
+
+    /** Income type for a non-refund credit, from the SMS text. */
+    fun incomeCategory(body: String, counterparty: String?): String {
+        val h = body + " " + (counterparty ?: "")
+        return when {
+            salary.containsMatchIn(h) -> "income.salary"
+            interest.containsMatchIn(h) -> "income.interest"
+            dividend.containsMatchIn(h) -> "income.dividend"
+            rentIn.containsMatchIn(h) -> "income.rent"
+            else -> Categories.INCOME
+        }
+    }
 
     private val corporateNoise = Regex("\\b(pvt|private|ltd|limited|llp|india|technologies|technology|tech|solutions|services|retail|online|payments?|internet|e-?commerce|enterprises?|ventures?|co\\b|inc)\\b")
     private val personVpa = Regex("^[0-9]{10}(-[0-9])?@")
