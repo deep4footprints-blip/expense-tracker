@@ -103,14 +103,13 @@ fun HomeScreen(nav: NavController) {
                 } else Text("Set a monthly budget →", color = w, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.clickable { nav.navigate("plan") })
             }
         }
-        // ---- colourful stat tiles
+        // ---- colourful stat tiles (no income/savings on Home)
         item {
-            val saved = income - home.mtd
+            val count = remember(regular) { regular.count { it.at in month && it.isLive && it.countsAsSpend } }
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("Income", Fmt.compact(income), "this month", androidx.compose.ui.graphics.Color(0xFF00E676), Modifier.weight(1f))
                 StatTile("Projected", Fmt.compact(home.projected), "by month end", androidx.compose.ui.graphics.Color(0xFFFFB300), Modifier.weight(1f))
-                StatTile(if (saved >= 0) "Saved" else "Overspent", Fmt.compact(kotlin.math.abs(saved)), "income − spends",
-                    if (saved >= 0) androidx.compose.ui.graphics.Color(0xFF00B0FF) else androidx.compose.ui.graphics.Color(0xFFFF5252), Modifier.weight(1f))
+                StatTile("Per day", Fmt.compact(home.mtd / today.dayOfMonth.coerceAtLeast(1)), "average so far", androidx.compose.ui.graphics.Color(0xFF00B0FF), Modifier.weight(1f))
+                StatTile("Spends", "$count", "transactions", androidx.compose.ui.graphics.Color(0xFFFF4FA3), Modifier.weight(1f))
             }
         }
         // ---- the one habit that keeps totals right
@@ -144,23 +143,6 @@ fun HomeScreen(nav: NavController) {
             AxCard(onClick = { nav.navigate("missed") }) {
                 Text("${missed.size.coerceAtLeast(reviewCount)} bank SMS may be missed transactions", color = Palette.gold)
                 Muted("Check and add them in one tap")
-            }
-        }
-        // ---- savings gauge + bills at a glance
-        if (income > 0) item {
-            AxCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val rate = ((income - home.mtd).toFloat() / income).coerceIn(-1f, 1f)
-                    RadialGauge(rate.coerceAtLeast(0f), "${(rate * 100).toInt()}%", "saved", 116.dp)
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Savings rate", style = MaterialTheme.typography.titleMedium)
-                        Muted(when { rate >= 0.3f -> "Excellent — you're keeping ${(rate * 100).toInt()}% of what came in."; rate >= 0.1f -> "Healthy. Aim for 30%+."
-                            rate >= 0f -> "Thin margin this month."; else -> "Spending is above income this month." })
-                        Spacer(Modifier.height(6.dp))
-                        Text("In ${Fmt.compact(income)} · Out ${Fmt.compact(home.mtd)}", fontSize = 12.sp, color = Palette.muted)
-                    }
-                }
             }
         }
         // ---- daily heatmap

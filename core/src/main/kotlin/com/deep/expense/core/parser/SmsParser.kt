@@ -9,7 +9,7 @@ import com.deep.expense.core.model.SenderId
 
 /** Orchestrates classify -> template -> generic fallback. Pure and deterministic (B1-B5, B8). */
 object SmsParser {
-    const val VERSION = 10
+    const val VERSION = 11
     const val REVIEW_THRESHOLD = 0.6f
 
     private val bodyInstitutions = listOf(

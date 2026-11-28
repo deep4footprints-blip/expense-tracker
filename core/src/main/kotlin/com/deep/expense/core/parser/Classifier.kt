@@ -24,7 +24,8 @@ object Classifier {
     private val revoked = r("\\b(revoked|cancelled|canceled|paused|deactivated|deleted|stopped)\\b")
     private val statement = r("\\b(statement)\\b")
     private val due = r("\\b(total (amt\\.?|amount)? ?due|min(imum)?\\.? (amt\\.?|amount)? ?due|total outstanding|amt\\.? due|amount due)\\b")
-    private val dueReminder = r("\\b(payment (is )?due|due (on|by|date)|pay (your|the) (bill|dues))\\b")
+    private val dueReminder = r("\\b(payment (is )?due|due (on|by|date)|pay (your|the) (bill|dues)|(is|are|was|falls?) due|due (tomorrow|today|in \\d+ days?|soon)|overdue|pay now (on|via|using|at)|last date (to|for) pay|kindly pay|please pay|pay (it )?before|bill (of|for) (rs|inr|₹).{0,25}\\bdue)\\b")
+    private val ifPaid = r("(ignore|disregard)( this)?( message| sms)? if (already )?paid|if (you have )?already paid|if paid,? (please )?ignore")
     private val cardPayment = r("(payment|pymt|amount) of (rs\\.?|inr|₹)\\s*[0-9,.]+ (has been |was )?(received|credited|realised|realized)|received (your |a )?payment|payment received|towards your .{0,30}card|credited to your (credit )?card|towards your (sbi )?(credit )?card( account)?|thank(s| you) for (your |the )?payment")
     private val lite = r("\\bupi ?lite\\b")
     private val liteLoad = r("\\b(added|loaded|load|top ?-?up|topped up)\\b")
@@ -61,7 +62,7 @@ object Classifier {
         }
         if (reversal.containsMatchIn(b)) return MsgType.REVERSAL
         if (refund.containsMatchIn(b) && (creditWords.containsMatchIn(b) || Regex("(?i)adjusted against|reversed to|refunded to|refunded by").containsMatchIn(b))) return MsgType.REFUND
-        if (due.containsMatchIn(b) || (dueReminder.containsMatchIn(b) && !movedPast.containsMatchIn(b))) return MsgType.PAYMENT_DUE_REMINDER
+        if (due.containsMatchIn(b) || (dueReminder.containsMatchIn(b) && !movedPast.containsMatchIn(b.replace(ifPaid, " ")))) return MsgType.PAYMENT_DUE_REMINDER
 
         val d = debitWords.find(b)?.range?.first
         val c = creditWords.find(b)?.range?.first

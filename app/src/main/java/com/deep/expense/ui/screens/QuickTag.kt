@@ -33,7 +33,7 @@ private val guessSources = setOf("default", "people-default", "small-p2p", "lear
 fun toTagQueue(txns: List<TxnEntity>, since: Long): List<TxnEntity> = txns.filter { t ->
     t.live || t.categorySource == "people-default"
 }.filter { t ->
-    t.at >= since && t.categorySource != "user" && !t.categorySource.startsWith("rule") && (t.categorySource in guessSources || (t.flow == "INCOME" && t.category == Categories.INCOME && t.categorySource == "flow"))
+    t.at >= since && t.msgType !in setOf("PAYMENT_DUE_REMINDER", "CARD_STATEMENT", "MANDATE_PREDEBIT", "BALANCE", "INFO") && t.categorySource != "user" && !t.categorySource.startsWith("rule") && (t.categorySource in guessSources || (t.flow == "INCOME" && t.category == Categories.INCOME && t.categorySource == "flow"))
 }.sortedByDescending { it.amount }
 
 /** Axio-style "categorise quickly": one card at a time, biggest first, tap a category and move on. */
