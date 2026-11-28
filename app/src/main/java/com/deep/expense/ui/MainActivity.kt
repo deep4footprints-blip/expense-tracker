@@ -28,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,7 +83,6 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         AppLock.install()
         applySecure()
-        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = true; isAppearanceLightNavigationBars = true }
         pendingTxn.value = intent.getLongExtra(Notifier.EXTRA_TXN, -1).takeIf { it > 0 }
         setContent { AppTheme { Root(this, pendingTxn.value) { pendingTxn.value = null } } }
     }
@@ -117,6 +117,8 @@ fun Root(activity: MainActivity, openTxn: Long?, consumed: () -> Unit) {
     if (Store.prefs.lockEnabled && locked) { LockScreen(activity); return }
     if (!onboarded) { OnboardingScreen(onDone = { Store.prefs.onboarded = true; onboarded = true }); return }
     val nav = rememberNavController()
+    val dark = Palette.dark
+    SideEffect { androidx.core.view.WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } }
     LaunchedEffect(openTxn) { if (openTxn != null) { nav.navigate("txn/$openTxn"); consumed() } }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -124,7 +126,10 @@ fun Root(activity: MainActivity, openTxn: Long?, consumed: () -> Unit) {
         if (route in tabs.map { it.route }) NavigationBar(containerColor = Palette.surface, tonalElevation = 0.dp) {
             tabs.forEach { t ->
                 NavigationBarItem(selected = route == t.route, onClick = {
-                    nav.navigate(t.route) { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true }
+                    if (route != t.route) {
+                        if (t.route == "home") { if (!nav.popBackStack("home", inclusive = false)) nav.navigate("home") { launchSingleTop = true } }
+                        else nav.navigate(t.route) { popUpTo("home") { inclusive = false }; launchSingleTop = true }
+                    }
                 }, icon = { Icon(t.icon, t.label) }, label = { Text(t.label) },
                     colors = NavigationBarItemDefaults.colors(indicatorColor = Palette.gold.copy(alpha = 0.12f), selectedIconColor = Palette.gold, selectedTextColor = Palette.gold,
                         unselectedIconColor = Palette.muted, unselectedTextColor = Palette.muted))

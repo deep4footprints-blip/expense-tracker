@@ -386,7 +386,8 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
     suspend fun applyTag(t: TxnEntity, flow: FlowType, category: String, remember: Boolean) {
         editOverride(t.key) { it.copy(flow = if (flow == FlowType.EXCLUDED) null else flow.name, category = category, excluded = flow == FlowType.EXCLUDED) }
         val who = t.merchant ?: t.person
-        if (remember && who != null) { rememberForPayee(who, t.direction, category, flow); scheduleRecompute(150) }
+        if (remember && who != null) rememberForPayee(who, t.direction, category, flow)
+        scheduleRecompute(60)
     }
 
     suspend fun facts(): List<Fact> = withContext(Dispatchers.IO) {

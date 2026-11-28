@@ -193,7 +193,7 @@ fun TxnDetailScreen(nav: NavController, id: Long, onBack: () -> Unit) {
                     scope.launch { Store.repo.applyTag(tx, f, c, rememberPayee) }
                 }
                 Spacer(Modifier.height(4.dp))
-                Muted(if (tx.countsAsSpend) "Counted in your spends" else if (tx.flow == "INCOME") "Counted in your income" else "Not counted in spends" +
+                Muted((if (tx.countsAsSpend) "Now: Expense" else if (tx.flow == "INCOME") "Now: Income" else "Now: Ignored") + " · " + com.deep.expense.ui.tagLabel(tx) +
                     " · tagged by ${when { tx.categorySource == "user" -> "you"; tx.categorySource.startsWith("rule") -> "your rule"; tx.categorySource == "dictionary" -> "merchant list"; tx.categorySource == "keyword" -> "shop name"; tx.categorySource == "learned" -> "your past tags"; else -> "default" }}")
             }
         }
@@ -264,7 +264,7 @@ fun AddTxnScreen(onBack: () -> Unit) {
     var dir by remember { mutableStateOf(if (pre?.credit == true) "Received" else "Spent") }
     var cat by remember { mutableStateOf("food.dining") }
     var catDialog by remember { mutableStateOf(false) }
-    var account by remember { mutableStateOf("cash") }
+    var account by remember { mutableStateOf(pre?.last4?.let { l4 -> accounts.keys.firstOrNull { it.endsWith(l4.takeLast(4)) && accounts[it]?.mergedInto == null } } ?: "cash") }
     var merchant by remember { mutableStateOf(pre?.merchant ?: "") }
     var note by remember { mutableStateOf(pre?.note ?: "") }
     var date by remember { mutableStateOf(pre?.at?.let { com.deep.expense.core.insights.Time.date(it) } ?: LocalDate.now(ZoneId.of("Asia/Kolkata"))) }

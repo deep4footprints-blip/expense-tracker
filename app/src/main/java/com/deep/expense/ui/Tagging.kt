@@ -33,8 +33,8 @@ import com.deep.expense.core.model.FlowType
 import com.deep.expense.data.TxnEntity
 import com.deep.expense.util.Fmt
 
-/** The three answers Axio asks for: is it a spend, not a spend, or income. */
-enum class TagKind(val label: String) { SPEND("Spend"), NOT_SPEND("Not a spend"), INCOME("Income") }
+/** Three answers: Expense (counts in spends), Income (counts in income), Ignore (transfers, card bills, investments… count in neither). */
+enum class TagKind(val label: String) { SPEND("Expense"), INCOME("Income"), NOT_SPEND("Ignore") }
 
 data class NotSpendOption(val label: String, val sub: String, val flow: FlowType, val category: String)
 val notSpendOptions = listOf(
@@ -44,7 +44,7 @@ val notSpendOptions = listOf(
     NotSpendOption("Investment", "Stocks, mutual funds, FD, gold, NPS", FlowType.INVESTMENT, Categories.INVESTMENT),
     NotSpendOption("Cash withdrawal", "ATM — count cash spends separately", FlowType.TRANSFER, Categories.CASH),
     NotSpendOption("Refund", "Money back for an earlier spend", FlowType.REFUND, Categories.REFUND),
-    NotSpendOption("Ignore", "Duplicate or not a real transaction", FlowType.EXCLUDED, Categories.TRANSFER),
+    NotSpendOption("Duplicate / not real", "Hide it from everything", FlowType.EXCLUDED, Categories.TRANSFER),
 )
 
 fun kindOf(t: TxnEntity): TagKind = when {
@@ -56,7 +56,7 @@ fun kindOf(t: TxnEntity): TagKind = when {
 fun tagLabel(t: TxnEntity): String = when (kindOf(t)) {
     TagKind.SPEND -> Categories.name(t.category)
     TagKind.INCOME -> Categories.name(t.category)
-    TagKind.NOT_SPEND -> if (t.flow == "EXCLUDED") "Ignored" else notSpendOptions.firstOrNull { it.category == t.category }?.label ?: Categories.name(t.category)
+    TagKind.NOT_SPEND -> if (t.flow == "EXCLUDED") "Duplicate / not real" else notSpendOptions.firstOrNull { it.category == t.category }?.label ?: Categories.name(t.category)
 }
 
 @Composable
@@ -135,10 +135,15 @@ fun NotSpendList(current: TxnEntity?, onPick: (NotSpendOption) -> Unit) {
 /** Everything needed to tag one transaction. Calls [onTag] with the chosen type and category. */
 @Composable
 fun TagPicker(t: TxnEntity, suggested: List<String>, rememberPayee: Boolean, onRemember: (Boolean) -> Unit, onTag: (FlowType, String) -> Unit) {
-    var kind by remember(t.id) { mutableStateOf(kindOf(t)) }
+    var kind by remember(t.id, t.flow) { mutableStateOf(kindOf(t)) }
     val who = t.merchant ?: t.person
     Column {
-        KindTabs(kind, { kind = it }, allowIncome = t.direction == "CREDIT" || true)
+        KindTabs(kind, { kind = it })
+        Text(when (kind) {
+            TagKind.SPEND -> "Counts in your spends"
+            TagKind.INCOME -> "Counts in your income"
+            TagKind.NOT_SPEND -> "Counts in neither — transfers, card bills, investments, cash, refunds"
+        }, color = Palette.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(8.dp))
         if (who != null) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Apply to all ${if (t.direction == "DEBIT") "payments to" else "money from"} $who", Modifier.weight(1f), fontSize = 13.sp, color = Palette.muted, maxLines = 2)

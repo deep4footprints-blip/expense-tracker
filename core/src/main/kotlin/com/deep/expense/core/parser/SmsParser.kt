@@ -9,7 +9,7 @@ import com.deep.expense.core.model.SenderId
 
 /** Orchestrates classify -> template -> generic fallback. Pure and deterministic (B1-B5, B8). */
 object SmsParser {
-    const val VERSION = 7
+    const val VERSION = 8
     const val REVIEW_THRESHOLD = 0.6f
 
     private val bodyInstitutions = listOf(
@@ -122,7 +122,7 @@ object SmsParser {
             accountHint = acct,
             accountKind = kind,
             channel = if (type == MsgType.UPI_LITE_LOAD || type == MsgType.UPI_LITE_SUMMARY) Channel.UPI_LITE else channel,
-            counterpartyRaw = cp,
+            counterpartyRaw = cleanCp(cp),
             refNo = ref,
             txnAt = dateFromBody,
             balanceAfter = bal,
@@ -146,4 +146,8 @@ object SmsParser {
     fun needsReview(p: ParsedMessage) = p.type.isMoneyMovement && (p.amount == null || p.confidence < REVIEW_THRESHOLD)
 
     fun senderOf(raw: String): SenderId = Senders.normalise(raw)
+
+    private val cpTail = Regex("(?i)[.\\s]*(view bal|avl\\.? ?bal|avail|bal\\b|https?:|www\\.|not you|call \\d|fraud|if not|-? ?axis bank$|sms block).*$")
+    /** Strips footer text that leaks into payee names, e.g. "FLAT.View bal: https" → "FLAT". */
+    fun cleanCp(cp: String?): String? = cp?.replace(cpTail, "")?.trim()?.trim('-', '.', ',', ':', '/')?.takeIf { it.length >= 2 }
 }

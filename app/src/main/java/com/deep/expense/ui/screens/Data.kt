@@ -300,7 +300,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
         item {
             Label("Notifications")
-            Toggle("After each spend", "‘₹450 · Swiggy’ with Not a spend / Change category", p.txnNotifications) { p.txnNotifications = it }
+            Toggle("After each spend", "‘₹450 · Swiggy’ with Ignore / Change category", p.txnNotifications) { p.txnNotifications = it }
             Toggle("Budget alerts", "At 80%, 100%, and when the run-rate will overshoot", p.budgetAlerts) { p.budgetAlerts = it }
             Toggle("Sunday digest", "This week vs last week and the biggest changes", p.weeklyDigest) { p.weeklyDigest = it }
             Toggle("Daily summary", "Each evening: what you spent today and bills coming up", p.dailySummary) { p.dailySummary = it; refresh() }
@@ -338,6 +338,10 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
         item {
+            Label("Appearance")
+            Picker("Theme", com.deep.expense.ui.ThemeMode.mode, listOf("system", "light", "dark"),
+                { when (it) { "light" -> "Light"; "dark" -> "Dark"; else -> "Same as phone" } },
+                { p.themeMode = it; com.deep.expense.ui.ThemeMode.mode = it }, Modifier.fillMaxWidth())
             Label("Cash and location")
             Toggle("Count ATM withdrawals as spend", "Off: only cash spends you add count, so nothing is counted twice", p.atmAsSpend) { p.atmAsSpend = it; Store.repo.scheduleRecompute(100); refresh() }
             Toggle("Tag new spends with location", "For the spend map. Manage the permission from More → Spend map", p.locationTagging) { p.locationTagging = it; refresh() }

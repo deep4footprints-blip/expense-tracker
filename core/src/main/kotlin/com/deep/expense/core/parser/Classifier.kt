@@ -29,8 +29,8 @@ object Classifier {
     private val lite = r("\\bupi ?lite\\b")
     private val liteLoad = r("\\b(added|loaded|load|top ?-?up|topped up)\\b")
     private val emiConv = r("(converted (in)?to (an )?emi|emi conversion|emi (has been|is) (booked|created)|emi request)")
-    private val debitWords = r("^\\s*debit\\b|^\\s*txn (rs|inr)|^\\s*spent\\b|autopay .{0,25}success|\\btxn amt|w/d|tx#\\S* for (rs|inr)|recd in dr\\.? ?clg|\\bpayment for .{2,160}? (is )?successful|\\b(debited|spent|withdrawn|sent|paid|purchase|transferred|deducted|used (at|for|on)|charged|debit of|dr\\.? (of|for)|txn of|transaction of|payment of|withdrawal)\\b|\\bdr\\.?\\s+(from|to)\\b")
-    private val creditWords = r("^\\s*credit (inr|rs)|\\b(credited|received|deposited|added to|cr\\.? (of|for)|credit of)\\b|\\bcr\\.?\\s+(to|in)\\b")
+    private val debitWords = r("^\\s*debit\\b|^\\s*dr\\.?\\s+(rs|inr|₹)|^\\s*txn (rs|inr)|^\\s*spent\\b|autopay .{0,25}success|\\btxn amt|w/d|tx#\\S* for (rs|inr)|recd in dr\\.? ?clg|\\bpayment for .{2,160}? (is )?successful|\\b(debited|spent|withdrawn|sent|paid|purchase|transferred|deducted|used (at|for|on)|charged|debit of|dr\\.? (of|for)|txn of|transaction of|payment of|withdrawal)\\b|\\bdr\\.?\\s+(from|to)\\b")
+    private val creditWords = r("^\\s*credit (inr|rs)|^\\s*cr\\.?\\s+(rs|inr|₹)|\\b(credited|received|deposited|added to|cr\\.? (of|for)|credit of)\\b|\\bcr\\.?\\s+(to|in)\\b")
     private val balanceOnly = r("\\b(avl\\.? bal|available bal(ance)?|a/c bal|balance (in|of|is))\\b")
 
     private val bankNames = r("\\b(hdfc|icici|axis|kotak|sbi|state bank|yes bank|indusind|idfc|federal|rbl|au bank|bank of baroda|canara|union bank|pnb|jupiter|paytm|amazon pay|phonepe|airtel payments)\\b")

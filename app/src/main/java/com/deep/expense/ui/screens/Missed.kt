@@ -21,11 +21,18 @@ import kotlinx.coroutines.withContext
 
 /** Values handed to the Add screen when you report a missed SMS. */
 object AddPrefill {
-    data class P(val amount: Long?, val credit: Boolean, val merchant: String?, val at: Long, val note: String?, val rawId: Long?)
+    data class P(val amount: Long?, val credit: Boolean, val merchant: String?, val at: Long, val note: String?, val rawId: Long?, val last4: String? = null)
     var pending: P? = null
     fun from(r: RawMessageEntity): P {
-        val p = SmsParser.parse(r.sender, r.body ?: "", r.receivedAt)
-        return P(p.amount, p.direction == Direction.CREDIT, p.counterpartyRaw?.let { com.deep.expense.core.ledger.Merchants.clean(it) }, p.txnAt ?: r.receivedAt, "From SMS: ${r.sender}", r.id)
+        val body = r.body ?: ""
+        val p = SmsParser.parse(r.sender, body, r.receivedAt)
+        val low = body.lowercase()
+        val credit = p.direction?.let { it == Direction.CREDIT }
+            ?: (Regex("^\\s*cr\\b|credited|received|deposited").containsMatchIn(low) && !Regex("^\\s*dr\\b|debited|spent|paid|sent").containsMatchIn(low))
+        val amount = p.amount ?: com.deep.expense.core.parser.Extract.amount(body)
+        val cp = p.counterpartyRaw ?: com.deep.expense.core.parser.Extract.counterparty(body)
+        val last4 = p.accountHint ?: Regex("(?i)a/?c\\s*[x*]*(\\d{3,6})").find(body)?.groupValues?.get(1)
+        return P(amount, credit, cp?.let { com.deep.expense.core.ledger.Merchants.clean(it) }, p.txnAt ?: r.receivedAt, "From SMS: ${r.sender}", r.id, last4)
     }
 }
 

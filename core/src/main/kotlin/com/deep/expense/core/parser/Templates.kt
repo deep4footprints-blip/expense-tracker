@@ -41,6 +41,12 @@ object Templates {
         t("axis.debit.v1", "Axis Bank", Direction.DEBIT, "$A\\s+debited\\s+a/c no\\.?\\s*$ACCT\\s+.*?(?:upi|imps|neft)/(?:p2[am]/)?(?<ref>[0-9]{6,})/(?<cp>[^\\n/]+?)(?:\\s+not you|\\s*$|\\.)"),
         t("axis.credit.v1", "Axis Bank", Direction.CREDIT, "$A\\s+credited to\\s+a/c no\\.?\\s*$ACCT\\s+.*?(?:upi|imps|neft)/(?:p2[am]/)?(?<ref>[0-9]{6,})/(?<cp>[^\\n/]+?)(?:\\s+not you|\\s*$|\\.)"),
         t("axis.card.spent.v1", "Axis Bank", Direction.DEBIT, "spent\\s+card no\\.?\\s*$ACCT\\s+$A\\s+\\S+\\s+\\S+\\s+(?<cp>.+?)\\s+avl", card = true),
+        // AU Small Finance Bank: "Dr INR 191.49 - AU A/c X6853 21-NOV-2026 UPI/DR/6325.../ZOMATO LTD/HDFC/50 Bal INR ..."
+        t("au.upi.dr.v1", "AU Bank", Direction.DEBIT, "^\\s*dr\\.?\\s+$A\\s*-\\s*au a/c\\s*$ACCT\\s+\\S+[.\\s]+(?:upi|imps|neft)/dr/(?<ref>[0-9]{6,})/(?<cp>[^/]+?)/"),
+        t("au.upi.cr.v1", "AU Bank", Direction.CREDIT, "^\\s*cr\\.?\\s+$A\\s*-\\s*au a/c\\s*$ACCT\\s+\\S+[.\\s]+(?:upi|imps|neft)/cr/(?<ref>[0-9]{6,})/(?<cp>[^/]+?)/"),
+        t("au.card.dr.v1", "AU Bank", Direction.DEBIT, "^\\s*dr\\.?\\s+$A\\s*-\\s*au a/c\\s*$ACCT\\s+\\S+[.\\s]+[a-z]{2,4}-[0-9]{3,6}-(?<ref>[0-9]{6,})\\s+-\\s*(?<cp>.+?)\\s*[.\\s]\\s*bal\\b"),
+        t("au.generic.dr.v1", "AU Bank", Direction.DEBIT, "^\\s*dr\\.?\\s+$A\\s*-\\s*au a/c\\s*$ACCT\\b"),
+        t("au.generic.cr.v1", "AU Bank", Direction.CREDIT, "^\\s*cr\\.?\\s+$A\\s*-\\s*au a/c\\s*$ACCT\\b"),
         // Kotak
         t("kotak.upi.sent.v1", "Kotak Bank", Direction.DEBIT, "sent\\s+$A\\s+from kotak bank a/?c\\s*$ACCT\\s+to\\s+(?<cp>\\S+)\\s+on\\s+.*?upi ref[:\\s]*(?<ref>[0-9]{6,})"),
         t("kotak.upi.recv.v1", "Kotak Bank", Direction.CREDIT, "received\\s+$A\\s+in your kotak bank a/?c\\s*$ACCT\\s+from\\s+(?<cp>\\S+)\\s+on\\s+.*?upi ref[:\\s]*(?<ref>[0-9]{6,})"),

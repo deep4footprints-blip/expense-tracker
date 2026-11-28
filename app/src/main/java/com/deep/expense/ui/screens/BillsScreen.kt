@@ -68,7 +68,7 @@ fun BillsScreen(nav: NavController) {
             val dueThisMonth = bills.filter { YearMonth.from(it.due) == ym && it.status != BillStatus.PAID && !it.income }
             AxCard {
                 BigAmount("Still to pay in ${ym.month.name.lowercase().replaceFirstChar { it.uppercase() }}", dueThisMonth.sumOf { it.amount ?: 0L },
-                    "${dueThisMonth.size} bills · ${bills.count { it.status == BillStatus.OVERDUE }} overdue")
+                    "${dueThisMonth.size} bill${if (dueThisMonth.size == 1) "" else "s"} due · ${bills.count { it.status == BillStatus.OVERDUE }} overdue")
             }
             if (suggestions.isNotEmpty()) AxCard(onClick = { showSuggest = !showSuggest }) {
                 Text("Recurring spends (${suggestions.size})", color = Palette.gold)

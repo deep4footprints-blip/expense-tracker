@@ -209,7 +209,7 @@ fun Chips(options: List<String>, selected: String, onSelect: (String) -> Unit) {
             val sel = o == selected
             Text(o, Modifier.padding(vertical = 4.dp).background(if (sel) Palette.text else Palette.surface, RoundedCornerShape(20.dp))
                 .border(1.dp, if (sel) Palette.text else Palette.line, RoundedCornerShape(20.dp)).clickable { onSelect(o) }.padding(horizontal = 14.dp, vertical = 8.dp),
-                color = if (sel) Color.White else Palette.text, fontSize = 13.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
+                color = if (sel) Palette.bg else Palette.text, fontSize = 13.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
         }
     }
 }

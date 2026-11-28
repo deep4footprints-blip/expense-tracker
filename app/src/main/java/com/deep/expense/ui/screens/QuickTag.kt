@@ -33,7 +33,7 @@ private val guessSources = setOf("default", "people-default", "small-p2p", "lear
 fun toTagQueue(txns: List<TxnEntity>, since: Long): List<TxnEntity> = txns.filter { t ->
     t.live || t.categorySource == "people-default"
 }.filter { t ->
-    t.at >= since && (t.categorySource in guessSources || (t.flow == "INCOME" && t.category == Categories.INCOME && t.categorySource == "flow"))
+    t.at >= since && t.categorySource != "user" && !t.categorySource.startsWith("rule") && (t.categorySource in guessSources || (t.flow == "INCOME" && t.category == Categories.INCOME && t.categorySource == "flow"))
 }.sortedByDescending { it.amount }
 
 /** Axio-style "categorise quickly": one card at a time, biggest first, tap a category and move on. */
@@ -52,13 +52,19 @@ fun QuickTagScreen(nav: NavController, onBack: () -> Unit) {
         toTagQueue(txns, Store.prefs.historyStart).filter { it.id !in doneIds && (it.merchant ?: it.person)?.let { w -> w !in donePayees } != false }
     }
     val cur = queue.firstOrNull()
+    val snack = remember { SnackbarHostState() }
     fun next(t: TxnEntity, f: FlowType, c: String) {
-        scope.launch { Store.repo.applyTag(t, f, c, rememberPayee) }
+        val kind = when (f) { FlowType.EXPENSE, FlowType.FEE, FlowType.EMI -> "Expense"; FlowType.INCOME -> "Income"; else -> "Ignore" }
+        scope.launch {
+            Store.repo.applyTag(t, f, c, rememberPayee)
+            snack.currentSnackbarData?.dismiss()
+            snack.showSnackbar("${txnTitle(t)} → $kind · ${Categories.name(c)}", duration = SnackbarDuration.Short)
+        }
         doneIds = doneIds + t.id
         if (rememberPayee) (t.merchant ?: t.person)?.let { donePayees = donePayees + it }
         tagged++
     }
-    Scaffold(containerColor = Palette.bg, topBar = {
+    Scaffold(containerColor = Palette.bg, snackbarHost = { SnackbarHost(snack) }, topBar = {
         TopAppBar(title = { Text("Categorize quickly") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = { if (cur != null) Text("${queue.size} left  ", color = Palette.muted) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.bg))
@@ -94,7 +100,7 @@ fun QuickTagScreen(nav: NavController, onBack: () -> Unit) {
                         if (t.categorySource in setOf("learned", "keyword") || (t.flow == "INCOME" && t.categorySource == "flow")) {
                             Spacer(Modifier.height(10.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Looks like ${kindOf(t).label.lowercase()} · ${tagLabel(t)}", Modifier.weight(1f), color = Palette.muted, fontSize = 13.sp)
+                                Text("Looks like ${kindOf(t).label} · ${tagLabel(t)}", Modifier.weight(1f), color = Palette.muted, fontSize = 13.sp)
                                 Button(onClick = { next(t, runCatching { FlowType.valueOf(t.flow) }.getOrDefault(FlowType.EXPENSE), t.category) },
                                     shape = RoundedCornerShape(20.dp)) { Text("That's right") }
                             }

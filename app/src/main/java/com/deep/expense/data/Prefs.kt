@@ -41,6 +41,7 @@ class Prefs(context: Context) {
     /** Overall monthly budget in paise (0 = none), Axio's "Overall budget". */
     var overallBudget: Long get() = p.getLong("overallBudget", 0); set(v) = p.edit().putLong("overallBudget", v).apply()
     var dismissedRecurring: Set<String> get() = p.getStringSet("dismissedRecurring", emptySet())!!; set(v) = p.edit().putStringSet("dismissedRecurring", v).apply()
+    var themeMode: String get() = p.getString("themeMode", "system")!!; set(v) = p.edit().putString("themeMode", v).apply()
     var useContacts: Boolean get() = p.getBoolean("useContacts", false); set(v) = p.edit().putBoolean("useContacts", v).apply()
     var notificationCapture: Boolean get() = p.getBoolean("notifCapture", false); set(v) = p.edit().putBoolean("notifCapture", v).apply()
 

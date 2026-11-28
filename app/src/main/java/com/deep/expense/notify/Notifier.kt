@@ -59,7 +59,7 @@ object Notifier {
                     .setContentTitle("${Fmt.money(t.amount, force = true)} · $who")
                     .setContentText(Categories.name(t.category) + " · " + Fmt.dateTime(t.at))
                     .setContentIntent(openIntent(c, t.id, id.toInt()))
-                    .addAction(0, "Not a spend", NotificationActionReceiver.pending(c, NotificationActionReceiver.ACTION_EXCLUDE, t.key, id.toInt()))
+                    .addAction(0, "Ignore", NotificationActionReceiver.pending(c, NotificationActionReceiver.ACTION_EXCLUDE, t.key, id.toInt()))
                     .addAction(0, "Change category", openIntent(c, t.id, id.toInt() + 1_000_000))
                     .setAutoCancel(true).build()
                 runCatching { NotificationManagerCompat.from(c).notify(id.toInt(), n) }
