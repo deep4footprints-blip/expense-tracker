@@ -183,9 +183,23 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
                 val eventTags = events.filter { t.at >= it.fromAt && t.at < it.toAt }.map { it.name }
                 val tags = (d.tags + eventTags).distinct().joinToString(",")
                 val live = d.status == TxnStatus.SUCCESS && d.linkType != LinkType.DUPLICATE_OF && d.linkType != LinkType.SUMMARY_SUPERSEDED && d.flow != FlowType.EXCLUDED
-                val n = t.copy(accountKey = t.accountKey, flow = d.flow.name, status = d.status.name, merchant = d.merchant, person = d.person,
-                    category = d.category, categorySource = d.categorySource, linkType = d.linkType?.name, linkedTo = d.linkedTo,
-                    tags = tags, countsAsSpend = d.countsAsSpend, live = live)
+                var flow = d.flow; var category = d.category; var catSrc = d.categorySource; var counts = d.countsAsSpend; var isLive = live
+                // Axio-style account settings and cash handling (your per-transaction edits still win)
+                val acct = accts[resolveKey(t.accountKey)]
+                val userFlow = overrides[t.key]?.flow != null
+                if (acct != null && !userFlow) {
+                    if (acct.hidden) { isLive = false; counts = false }
+                    if (acct.notExpense && t.direction == "DEBIT" && counts) { counts = false; catSrc = "account-setting" }
+                    if (acct.notIncome && t.direction == "CREDIT" && flow == FlowType.INCOME) { flow = FlowType.TRANSFER; category = Categories.TRANSFER; catSrc = "account-setting" }
+                    if (acct.defaultCategory != null && t.direction == "DEBIT" && category == Categories.UNCATEGORISED) { category = acct.defaultCategory; catSrc = "account-default" }
+                }
+                if (!userFlow && prefs.atmAsSpend) {
+                    if (category == Categories.CASH && t.direction == "DEBIT" && isLive) { flow = FlowType.EXPENSE; counts = true }
+                    else if (resolveKey(t.accountKey) == "cash" && t.direction == "DEBIT") counts = false   // already counted at the ATM
+                }
+                val n = t.copy(accountKey = t.accountKey, flow = flow.name, status = d.status.name, merchant = d.merchant, person = d.person,
+                    category = category, categorySource = catSrc, linkType = d.linkType?.name, linkedTo = d.linkedTo,
+                    tags = tags, countsAsSpend = counts, live = isLive)
                 if (n != t) changed += n
             }
             // one transaction = one invalidation, so screens refresh once instead of once per chunk
@@ -198,6 +212,18 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
 
     /** Optional contact lookup, injected by the app when you allow it. */
     @Volatile var contacts: com.deep.expense.data.ContactNames? = null
+
+    // ------------------------------------------------------------------ reminders / locations
+    suspend fun saveReminder(r: ReminderEntity): Long = dao.upsertReminder(r)
+    suspend fun deleteReminder(id: Long) = dao.deleteReminder(id)
+    suspend fun markReminder(id: Long, period: String, paid: Boolean) {
+        val r = dao.reminder(id) ?: return
+        fun set(s: String, add: Boolean) = (s.split(',').filter { it.isNotBlank() && it != period } + if (add) listOf(period) else emptyList()).joinToString(",")
+        dao.upsertReminder(r.copy(manualPaid = set(r.manualPaid, paid), manualUnpaid = set(r.manualUnpaid, !paid)))
+    }
+    suspend fun tagLocation(txnIds: List<Long>, lat: Double, lon: Double, acc: Float, at: Long) {
+        for (id in txnIds) dao.txn(id)?.let { dao.insertLocation(LocationEntity(it.key, lat, lon, acc, at)) }
+    }
 
     suspend fun purgeBefore(start: Long) = withContext(Dispatchers.IO) {
         db.withTransaction { dao.purgeTxnBefore(start); dao.purgeNoticeBefore(start); dao.purgeRawBefore(start) }

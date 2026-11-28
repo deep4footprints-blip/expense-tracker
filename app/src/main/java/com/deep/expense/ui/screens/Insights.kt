@@ -58,7 +58,7 @@ fun InsightsScreen(nav: NavController) {
     val recurring = remember(facts) { Recurring.detect(facts) }
     val mfmt = DateTimeFormatter.ofPattern("MMM yy")
 
-    Screen("Insights") {
+    Screen("Trends", onBack = { nav.popBackStack() }) {
         item {
             Chips(periodChoices.map { it.label }, period.label) { l -> period = periodChoices.first { it.label == l } }
             Spacer(Modifier.height(12.dp))

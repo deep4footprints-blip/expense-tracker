@@ -1,5 +1,6 @@
 package com.deep.expense.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -88,6 +89,13 @@ data class AccountEntity(
     val creditLimit: Long? = null,
     val firstSeen: Long = 0,
     val lastSeen: Long = 0,
+    // ---- Axio-style account settings (v2)
+    @ColumnInfo(defaultValue = "0") val hidden: Boolean = false,        // hidden from all views and totals
+    @ColumnInfo(defaultValue = "0") val notExpense: Boolean = false,    // debits here never count as spend
+    @ColumnInfo(defaultValue = "0") val notIncome: Boolean = false,     // credits here never count as income
+    val color: Int? = null,
+    val billingDay: Int? = null,                                        // card statement day, 1..28
+    val defaultCategory: String? = null,                                // used when nothing else categorises a debit
 )
 
 /** E4/E6: merchant aliases, renames, merges and "this is a person" marks. */
@@ -136,3 +144,26 @@ data class NoticeEntity(
     val minDue: Long?,
     val availableLimit: Long?,
 )
+
+/** Bill and income reminders (Axio "Bills"): yours, or confirmed from a detected recurring payment. */
+@Entity(tableName = "reminder")
+data class ReminderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val kind: String = "BILL",            // BILL (money out) or INCOME (money in)
+    val amount: Long? = null,             // null = varies
+    val dueDay: Int,                      // day of month 1..31 (clamped to month length)
+    val everyMonths: Int = 1,             // 1 monthly, 3 quarterly, 6, 12 yearly; 0 = once
+    val startMonth: String,               // yyyy-MM of the first occurrence
+    val matchText: String? = null,        // payee text that marks it paid when a payment shows up
+    val category: String? = null,
+    val color: Int? = null,
+    val hidden: Boolean = false,
+    val manualPaid: String = "",          // comma list of yyyy-MM marked paid by hand
+    val manualUnpaid: String = "",        // comma list of yyyy-MM marked unpaid by hand (overrides auto-match)
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+/** Where you were when a transaction SMS arrived (only if you turn on location tagging). */
+@Entity(tableName = "txn_location")
+data class LocationEntity(@PrimaryKey val txnKey: String, val lat: Double, val lon: Double, val accuracy: Float, val at: Long)

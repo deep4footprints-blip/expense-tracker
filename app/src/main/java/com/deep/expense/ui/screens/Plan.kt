@@ -89,7 +89,15 @@ fun PlanScreen(nav: NavController) {
         recurring.filter { Time.start(it.nextDue) in now until endOfMonth }.sumOf { it.typicalAmount } +
         cardDues.filter { it.status != "Paid" && it.dueDate != null && Time.start(it.dueDate!!) < endOfMonth }.sumOf { (it.totalDue ?: 0L) - it.paid }.coerceAtLeast(0)
 
-    Screen("Plan") {
+    var overallDialog by remember { mutableStateOf(false) }
+    Screen("Budgets and commitments", onBack = { nav.popBackStack() }) {
+        item {
+            Label("Overall budget")
+            val ob = Store.prefs.overallBudget
+            val spentNow = com.deep.expense.core.insights.Insights.spend(facts, Time.month(ym))
+            Row2(if (ob > 0) "${Fmt.money(spentNow)} of ${Fmt.money(ob)}" else "No overall budget", if (ob > 0) "Edit" else "Set",
+                "Your monthly spend limit. Home shows how much is safe to spend per day.") { overallDialog = true }
+        }
         item {
             Label("Still to pay this month")
             Text(Fmt.money(committed), style = MaterialTheme.typography.displaySmall)
@@ -150,6 +158,8 @@ fun PlanScreen(nav: NavController) {
         }
     }
 
+    if (overallDialog) com.deep.expense.ui.TextPrompt("Monthly budget (₹)", Store.prefs.overallBudget.takeIf { it > 0 }?.let { (it / 100).toString() } ?: "", numeric = true,
+        onDismiss = { overallDialog = false }) { v -> overallDialog = false; Store.prefs.overallBudget = Fmt.parseRupees(v) ?: 0L }
     if (addBudget) {
         var cat by remember { mutableStateOf<String?>(null) }
         var pick by remember { mutableStateOf(true) }

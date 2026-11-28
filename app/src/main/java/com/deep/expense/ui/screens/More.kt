@@ -1,6 +1,18 @@
 package com.deep.expense.ui.screens
 
 import android.app.DatePickerDialog
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
+import com.deep.expense.ui.AxCard
+import com.deep.expense.ui.BigAmount
+import com.deep.expense.ui.CardHeader
+import com.deep.expense.ui.CategoryDialog
+import com.deep.expense.ui.InitialIcon
+import com.deep.expense.ui.accountColor
+import com.deep.expense.ui.accountSwatches
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,41 +69,72 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun MoreScreen(nav: NavController) {
     val review by remember { Store.repo.dao.reviewCount() }.collectAsStateWithLifecycle(0)
+    val missed by remember { Store.repo.dao.missedFlow() }.collectAsStateWithLifecycle(emptyList())
     Screen("More") {
-        item {
-            listOf(
-                Triple("Review people and merchants", "Say who's family, rent, a shop — fixes your totals", "tidy"),
-                Triple("Review inbox", if (review > 0) "$review waiting" else "All clear", "review"),
-                Triple("Accounts and cards", "Name, merge, card cycles, balance history", "accounts"),
-                Triple("Merchants", "Rename, merge, lifetime spend", "merchants"),
-                Triple("People", "Who you pay and who pays you", "people"),
-                Triple("Rules", "Automatic categories and flows", "rules"),
-                Triple("Trips and events", "Tag a date range, see its total", "events"),
-                Triple("Import statements", "Bank, card and UPI-app statements · undo", "imports"),
-                Triple("Coverage", "How much of your SMS was understood", "coverage"),
-                Triple("Sender census", "Which banks and senders are on your phone", "census"),
-                Triple("Settings", "Lock, backup, export, notifications", "settings"),
-            ).forEach { (t, s, r) -> Row2(t, "›", s) { nav.navigate(r) }; Divider() }
+        fun section(title: String, rows: List<Triple<String, String, String>>) {
+            item(key = title) {
+                Label(title)
+                AxCard { rows.forEachIndexed { i, (t, s, r) -> Row2(t, "›", s) { nav.navigate(r) }; if (i < rows.lastIndex) Divider() } }
+            }
         }
+        section("Money", listOf(
+            Triple("Trends", "Spends over weeks and months, by category", "insights"),
+            Triple("Merchants", "Every merchant with totals and visits", "merchants"),
+            Triple("Spend map", "Where you spent, on a map", "map"),
+            Triple("Budgets and commitments", "Overall and category budgets, mandates, subscriptions", "plan"),
+            Triple("People", "Who you pay and who pays you", "people"),
+            Triple("Tags, trips and events", "Tag a date range, see its total", "events"),
+        ))
+        section("Tidy up", listOf(
+            Triple("Missed transactions", if (missed.isNotEmpty()) "${missed.size} bank SMS to check" else "Report an SMS the app didn't track", "missed"),
+            Triple("Review people and merchants", "Tag once — the app remembers", "tidy"),
+            Triple("Review inbox", if (review > 0) "$review waiting" else "All clear", "review"),
+            Triple("Rules", "Automatic categories and types", "rules"),
+        ))
+        section("Data", listOf(
+            Triple("Import statements", "Bank, card and UPI-app statements · undo", "imports"),
+            Triple("Coverage", "How much of your SMS was understood", "coverage"),
+            Triple("Sender census", "Which banks and senders are on your phone", "census"),
+            Triple("Settings", "Data window, summaries, lock, backup, export", "settings"),
+        ))
     }
 }
 
-/** C1-C3: discovered accounts. */
+/** Axio-style accounts: balances and this month's spend, grouped by bank accounts, cards, wallets and cash. */
 @Composable
-fun AccountsScreen(nav: NavController, onBack: () -> Unit) {
+fun AccountsScreen(nav: NavController, onBack: (() -> Unit)? = null) {
     val accounts = rememberAccounts()
-    val facts = rememberFacts()
+    val txns = rememberTxns()
     hideAmounts()
+    var showHidden by remember { mutableStateOf(false) }
     val month = Time.month(YearMonth.now(Time.IST))
-    Screen("Accounts and cards", onBack) {
-        item { Muted("Discovered from your SMS. Confirm which are yours: transfers between your own accounts are never counted as spend.") }
-        val list = accounts.values.filter { it.mergedInto == null }.sortedByDescending { it.lastSeen }
-        items(list, key = { it.accountKey }) { a ->
-            val label = Store.repo.accountLabel(a.accountKey, accounts)
-            val spent = facts.filter { it.account == label && it.at in month && it.isLive && it.countsAsSpend }.sumOf { it.amount }
-            Row2(label, Fmt.money(spent), "${a.type.lowercase().replace('_', ' ')} · ${if (a.confirmedOwn == false) "not mine" else if (a.confirmedOwn == true) "mine" else "unconfirmed"} · last seen ${if (a.lastSeen > 0) Fmt.date(a.lastSeen) else "—"}",
-                rightColor = if (a.confirmedOwn == null) Palette.gold else Palette.text) { nav.navigate("account/${enc(a.accountKey)}") }
-            Divider()
+    val sums = remember(accounts, txns) { accountSummaries(accounts, txns, month.from) }
+    val hidden = accounts.values.filter { it.mergedInto == null && (it.hidden || it.confirmedOwn == false) }
+    Screen("Accounts", onBack) {
+        item {
+            val bankBal = sums.filter { it.account.type == AccountType.SAVINGS.name || it.account.type == AccountType.UNKNOWN.name }.mapNotNull { it.balance }.sum()
+            AxCard {
+                BigAmount("Bank balance", bankBal, "Latest balance each bank reported by SMS")
+                Muted("Spent this month across accounts: ${Fmt.money(sums.sumOf { it.spent })}")
+            }
+        }
+        val groups = listOf(
+            "Bank accounts" to setOf(AccountType.SAVINGS.name, AccountType.UNKNOWN.name), "Credit cards" to setOf(AccountType.CREDIT_CARD.name),
+            "Wallets and prepaid" to setOf(AccountType.WALLET.name, AccountType.UPI_LITE.name), "Cash" to setOf(AccountType.CASH.name),
+        )
+        val grouped = groups.map { (title, types) -> title to sums.filter { it.account.type in types } }
+        val other = sums.filter { s -> groups.none { s.account.type in it.second } }
+        (grouped + listOf("Other" to other)).filter { it.second.isNotEmpty() }.forEach { (title, list) ->
+            item(key = title) {
+                AxCard {
+                    CardHeader("$title (${list.size})")
+                    list.forEach { s -> AccountLine(s) { nav.navigate("account/${enc(s.account.accountKey)}") } }
+                }
+            }
+        }
+        if (hidden.isNotEmpty()) item {
+            TextButton(onClick = { showHidden = !showHidden }) { Text(if (showHidden) "Hide hidden accounts" else "Show ${hidden.size} hidden or not-mine accounts", color = Palette.muted) }
+            if (showHidden) hidden.forEach { a -> Row2(Store.repo.accountLabel(a.accountKey, accounts), "›", if (a.hidden) "hidden" else "not mine") { nav.navigate("account/${enc(a.accountKey)}") } }
         }
     }
 }
@@ -116,7 +159,34 @@ fun AccountDetailScreen(nav: NavController, key: String, onBack: () -> Unit) {
     }
     val isCard = a.type == AccountType.CREDIT_CARD.name
 
+    var colorDialog by remember { mutableStateOf(false) }
+    var catDialog by remember { mutableStateOf(false) }
+    var cycleDialog by remember { mutableStateOf(false) }
+    fun save(x: com.deep.expense.data.AccountEntity) = scope.launch { Store.repo.updateAccount(x); Store.repo.scheduleRecompute(100) }
     Screen(Store.repo.accountLabel(key, accounts), onBack) {
+        item {
+            AxCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    InitialIcon(a.institution ?: key, accountColor(a), 44.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(Store.repo.accountLabel(key, accounts), style = MaterialTheme.typography.titleMedium)
+                        val bal = mine.lastOrNull { it.balanceAfter != null }
+                        Muted(bal?.let { "Balance ${Fmt.money(it.balanceAfter!!, true)} on ${Fmt.date(it.at)}" } ?: a.type.lowercase().replace('_', ' '))
+                    }
+                }
+            }
+            Label("Account settings")
+            SettingSwitch("Expense account", if (a.notExpense) "Transactions from this account are excluded from spends" else "Counted in total spends", !a.notExpense) { save(a.copy(notExpense = !it)) }
+            SettingSwitch("Income account", if (a.notIncome) "Credits here are not counted as income" else "Credits here count as income", !a.notIncome) { save(a.copy(notIncome = !it)) }
+            SettingSwitch("Hide account", if (a.hidden) "Hidden from all views and totals" else "Visible in all views", a.hidden) { save(a.copy(hidden = it)) }
+            Row2("Default category", Categories.name(a.defaultCategory ?: Categories.UNCATEGORISED), "Used for spends here that nothing else categorises") { catDialog = true }
+            Row2("Account colour", "●", "Shown on cards and lists", rightColor = accountColor(a)) { colorDialog = true }
+            if (isCard) Row2("Billing cycle date", a.billingDay?.toString() ?: "Not set", "Day your statement is generated") { cycleDialog = true }
+            if (key == "cash") SettingSwitch("Count ATM withdrawals as spend", if (Store.prefs.atmAsSpend) "Cash spends you add are not counted again" else "Only cash spends you add are counted", Store.prefs.atmAsSpend) {
+                Store.prefs.atmAsSpend = it; Store.repo.scheduleRecompute(100)
+            }
+        }
         item {
             Label("Is this yours?")
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -170,6 +240,18 @@ fun AccountDetailScreen(nav: NavController, key: String, onBack: () -> Unit) {
             mine.asReversed().filter { it.live }.take(15).forEach { t -> TxnRow(t, accounts) { nav.navigate("txn/${t.id}") } }
         }
     }
+    if (catDialog) CategoryDialog(a.defaultCategory, { catDialog = false }) { c -> catDialog = false; save(a.copy(defaultCategory = c)) }
+    if (cycleDialog) TextPrompt("Statement day (1-28)", a.billingDay?.toString() ?: "", numeric = true, onDismiss = { cycleDialog = false }) { v ->
+        cycleDialog = false; save(a.copy(billingDay = v.trim().toIntOrNull()?.coerceIn(1, 28)))
+    }
+    if (colorDialog) AlertDialog(onDismissRequest = { colorDialog = false }, title = { Text("Account colour") }, text = {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            accountSwatches.forEach { c ->
+                androidx.compose.foundation.layout.Box(Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(c))
+                    .clickable { colorDialog = false; save(a.copy(color = c)) })
+            }
+        }
+    }, confirmButton = { TextButton(onClick = { colorDialog = false }) { Text("Close") } })
     if (rename) TextPrompt("Account name", a.displayName ?: "", "HDFC salary account", onDismiss = { rename = false }) { v -> rename = false; scope.launch { Store.repo.updateAccount(a.copy(displayName = v.ifBlank { null })) } }
     if (limitDialog) TextPrompt("Total credit limit (₹)", a.creditLimit?.let { (it / 100).toString() } ?: "", numeric = true, onDismiss = { limitDialog = false }) { v ->
         limitDialog = false; scope.launch { Store.repo.updateAccount(a.copy(creditLimit = Fmt.parseRupees(v))) }
@@ -179,18 +261,42 @@ fun AccountDetailScreen(nav: NavController, key: String, onBack: () -> Unit) {
     }
 }
 
-/** E5 list. */
+/** Axio-style merchant directory: search, period and sort, with visits and share of spend. */
 @Composable
 fun MerchantsScreen(nav: NavController, onBack: () -> Unit) {
     val facts = rememberFacts()
     hideAmounts()
     var q by remember { mutableStateOf("") }
-    val slices = remember(facts) { Insights.by(facts.filter { it.isLive && it.countsAsSpend && it.merchant != null }) { it.merchant } }
-    val shown = slices.filter { q.isBlank() || it.key.contains(q, true) }
-    val max = shown.firstOrNull()?.amount ?: 1
+    var period by remember { mutableStateOf("This month") }
+    var sort by remember { mutableStateOf("Most spent") }
+    val now = LocalDate.now(Time.IST)
+    val from = when (period) { "This month" -> Time.month(YearMonth.from(now)).from; "This FY" -> Time.fy(Time.fyOf(now)).from; else -> 0L }
+    data class M(val name: String, val amount: Long, val visits: Int, val last: Long, val cat: String)
+    val all = remember(facts, period) {
+        facts.filter { it.isLive && it.countsAsSpend && it.at >= from && (it.merchant ?: it.person) != null }.groupBy { (it.merchant ?: it.person)!! }
+            .map { (k, v) -> M(k, v.sumOf { it.amount }, v.size, v.maxOf { it.at }, v.groupBy { it.category }.maxBy { it.value.size }.key) }
+    }
+    val total = all.sumOf { it.amount }.coerceAtLeast(1)
+    val shown = all.filter { q.isBlank() || it.name.contains(q, true) }.let { l ->
+        when (sort) { "Most visits" -> l.sortedByDescending { it.visits }; "Recent" -> l.sortedByDescending { it.last }; "A–Z" -> l.sortedBy { it.name.lowercase() }; else -> l.sortedByDescending { it.amount } }
+    }
     Screen("Merchants", onBack) {
-        item { OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search merchants") }, singleLine = true) }
-        items(shown.take(300), key = { it.key }) { s -> BarRow(s.key, s.amount, max, s.count) { nav.navigate("merchant/${enc(s.key)}") } }
+        item {
+            OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search merchants") }, singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            com.deep.expense.ui.Chips(listOf("This month", "This FY", "All time"), period) { period = it }
+            com.deep.expense.ui.Chips(listOf("Most spent", "Most visits", "Recent", "A–Z"), sort) { sort = it }
+            Muted("${shown.size} merchants · ${Fmt.money(shown.sumOf { it.amount })}")
+        }
+        if (shown.isEmpty()) item { com.deep.expense.ui.EmptyNote("No Merchants!", "Spends with a merchant or person show up here") }
+        items(shown.take(400), key = { it.name }) { m ->
+            Row(Modifier.fillMaxWidth().clickable { nav.navigate("merchant/${enc(m.name)}") }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.deep.expense.ui.CatIcon(m.cat, 36.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) { Text(m.name, maxLines = 1); Muted("x${m.visits} · last ${Fmt.shortDate(m.last)} · ${Categories.name(m.cat)}", maxLines = 1) }
+                Column(horizontalAlignment = Alignment.End) { Text(Fmt.money(m.amount)); Muted("%.1f%%".format(m.amount * 100.0 / total)) }
+            }
+        }
     }
 }
 
@@ -290,5 +396,13 @@ fun EventsScreen(nav: NavController, onBack: () -> Unit) {
                 adding = false
             }) { Text("Save") }
         }, dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancel") } })
+    }
+}
+
+@Composable
+fun SettingSwitch(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { Text(title); Muted(sub) }
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }

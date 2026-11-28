@@ -26,7 +26,7 @@ import java.time.YearMonth
 
 /** J1 post-transaction notification, J2 weekly digest, I1 budget alerts. */
 object Notifier {
-    const val CH_TXN = "txn"; const val CH_DIGEST = "digest"; const val CH_ALERT = "alerts"
+    const val CH_TXN = "txn"; const val CH_DIGEST = "digest"; const val CH_ALERT = "alerts"; const val CH_DAILY = "daily"; const val CH_BILLS = "bills"
     const val EXTRA_TXN = "open_txn"
 
     fun createChannels(c: Context) {
@@ -34,6 +34,8 @@ object Notifier {
         nm.createNotificationChannel(NotificationChannel(CH_TXN, "New transactions", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_DIGEST, "Weekly digest", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_ALERT, "Budget and unusual-spend alerts", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CH_DAILY, "Daily summary", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH_BILLS, "Bill reminders", NotificationManager.IMPORTANCE_HIGH))
     }
 
     private fun can(c: Context) = android.os.Build.VERSION.SDK_INT < 33 ||
@@ -87,6 +89,58 @@ object Notifier {
             runCatching { NotificationManagerCompat.from(c).notify(key.hashCode(), n) }
         }
         Store.prefs.sentBudgetAlerts = sent.filter { it.contains("|$ym|") }.toSet()
+    }
+
+    /** Axio-style daily summary: today's spends, top category, and what's due soon. */
+    suspend fun dailySummary(c: Context) {
+        if (!can(c)) return
+        val facts = Store.repo.facts()
+        val today = LocalDate.now(Time.IST)
+        val r = Time.days(today, today.plusDays(1))
+        val rows = facts.filter { it.at in r && it.isLive && it.countsAsSpend }
+        val total = rows.sumOf { it.amount }
+        val top = rows.groupBy { it.category }.maxByOrNull { e -> e.value.sumOf { it.amount } }?.key
+        val mtd = Insights.spend(facts, Time.month(YearMonth.from(today)))
+        val title = if (rows.isEmpty()) "No spends today!" else "Today: ${Fmt.money(total, force = true)} across ${rows.size} spend${if (rows.size == 1) "" else "s"}"
+        val text = buildString {
+            if (top != null) append("Most on ${Categories.name(top)}. ")
+            append("This month so far ${Fmt.money(mtd, force = true)}.")
+            val ob = Store.prefs.overallBudget
+            if (ob > 0) {
+                val left = (ob - mtd).coerceAtLeast(0); val days = (YearMonth.from(today).lengthOfMonth() - today.dayOfMonth).coerceAtLeast(1)
+                append(" Safe to spend ${Fmt.money(left / days, force = true)}/day.")
+            }
+        }
+        val n = NotificationCompat.Builder(c, CH_DAILY).setSmallIcon(R.drawable.ic_notif).setContentTitle(title)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(openIntent(c, null, 43)).setAutoCancel(true).build()
+        runCatching { NotificationManagerCompat.from(c).notify(43, n) }
+    }
+
+    /** One alert per bill occurrence, [Prefs.billRemindDays] days before it's due (and once if it goes overdue). */
+    suspend fun billReminders(c: Context) {
+        val days = Store.prefs.billRemindDays
+        if (!can(c) || days <= 0) return
+        val today = LocalDate.now(Time.IST); val ym = YearMonth.from(today)
+        val dao = Store.repo.dao
+        val bills = com.deep.expense.bills.Bills.build(dao.allReminders(), dao.allNotices(), dao.allTxns(), ym.minusMonths(1), ym.plusMonths(1), today)
+        val accounts = dao.allAccounts().associateBy { it.accountKey }
+        val sent = Store.prefs.sentBillAlerts.toMutableSet()
+        for (b in bills) {
+            if (b.status == com.deep.expense.bills.BillStatus.PAID || b.income) continue
+            val d = b.daysFrom(today)
+            val tag = when { d in 0..days.toLong() -> "soon"; d < 0 && d >= -3 -> "overdue"; else -> continue }
+            val id = "${b.key}|$tag"
+            if (id in sent) continue
+            val name = if (b.source == "card") Store.repo.accountLabel(b.accountKey, accounts) + " bill" else b.title
+            val amt = b.amount?.let { " of ${Fmt.money(it, force = true)}" } ?: ""
+            val n = NotificationCompat.Builder(c, CH_BILLS).setSmallIcon(R.drawable.ic_notif)
+                .setContentTitle(if (tag == "overdue") "Overdue: $name" else if (d == 0L) "$name is due today" else "$name due in $d day${if (d == 1L) "" else "s"}")
+                .setContentText(if (tag == "overdue") "Pay bill$amt to avoid any late fees." else "Bill$amt due ${b.due}")
+                .setContentIntent(openIntent(c, null, id.hashCode())).setAutoCancel(true).build()
+            runCatching { NotificationManagerCompat.from(c).notify(id.hashCode(), n) }
+            sent += id
+        }
+        Store.prefs.sentBillAlerts = sent.filter { s -> bills.any { s.startsWith(it.key + "|") } }.toSet()
     }
 
     suspend fun weeklyDigest(c: Context) {

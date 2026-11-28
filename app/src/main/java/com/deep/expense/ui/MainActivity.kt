@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
@@ -104,8 +105,8 @@ class MainActivity : FragmentActivity() {
 
 private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 private val tabs = listOf(
-    Tab("home", "Home", Icons.Default.Home), Tab("activity", "Activity", Icons.AutoMirrored.Filled.List),
-    Tab("insights", "Insights", Icons.Default.Star), Tab("plan", "Plan", Icons.Default.DateRange), Tab("more", "More", Icons.Default.Menu),
+    Tab("home", "Home", Icons.Default.Home), Tab("spends", "Spends", Icons.AutoMirrored.Filled.List),
+    Tab("accountsTab", "Accounts", Icons.Default.AccountBox), Tab("bills", "Bills", Icons.Default.DateRange), Tab("more", "More", Icons.Default.Menu),
 )
 
 @Composable
@@ -137,6 +138,12 @@ private fun AppNav(nav: NavHostController, modifier: Modifier) {
     val back: () -> Unit = { nav.popBackStack() }
     NavHost(nav, startDestination = "home", modifier = modifier) {
         composable("home") { HomeScreen(nav) }
+        composable("spends") { com.deep.expense.ui.screens.SpendsScreen(nav) }
+        composable("accountsTab") { AccountsScreen(nav, null) }
+        composable("bills") { com.deep.expense.ui.screens.BillsScreen(nav) }
+        composable("reminder/{id}", listOf(navArgument("id") { type = NavType.LongType })) { com.deep.expense.ui.screens.ReminderEditScreen(it.arguments!!.getLong("id"), back) }
+        composable("missed") { com.deep.expense.ui.screens.MissedScreen(nav, back) }
+        composable("map") { com.deep.expense.ui.screens.MapScreen(nav, back) }
         composable("activity") { ActivityScreen(nav) }
         composable("insights") { InsightsScreen(nav) }
         composable("plan") { PlanScreen(nav) }

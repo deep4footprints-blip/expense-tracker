@@ -303,6 +303,8 @@ fun SettingsScreen(onBack: () -> Unit) {
             Toggle("After each spend", "‘₹450 · Swiggy’ with Not a spend / Change category", p.txnNotifications) { p.txnNotifications = it }
             Toggle("Budget alerts", "At 80%, 100%, and when the run-rate will overshoot", p.budgetAlerts) { p.budgetAlerts = it }
             Toggle("Sunday digest", "This week vs last week and the biggest changes", p.weeklyDigest) { p.weeklyDigest = it }
+            Toggle("Daily summary", "Each evening: what you spent today and bills coming up", p.dailySummary) { p.dailySummary = it; refresh() }
+            Picker("Remind me of bills", p.billRemindDays, listOf(0, 1, 2, 3, 5, 7), { if (it == 0) "off" else "$it day${if (it == 1) "" else "s"} before" }, { p.billRemindDays = it; refresh() }, Modifier.fillMaxWidth())
             Toggle("Capture app notifications", "Reads UPI-app, bank-app and RCS notifications that never reach the SMS inbox", p.notificationCapture) { p.notificationCapture = it }
             if (p.notificationCapture) OutlinedButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Text("Grant notification access") }
             if (p.notificationCapture) Muted("If the switch is greyed out in system settings: App info → ⋮ → Allow restricted settings, then try again.")
@@ -334,6 +336,11 @@ fun SettingsScreen(onBack: () -> Unit) {
                 if (p.useContacts) { p.useContacts = false; Store.repo.contacts = null; Store.repo.scheduleRecompute(100); refresh() }
                 else contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS)
             }
+        }
+        item {
+            Label("Cash and location")
+            Toggle("Count ATM withdrawals as spend", "Off: only cash spends you add count, so nothing is counted twice", p.atmAsSpend) { p.atmAsSpend = it; Store.repo.scheduleRecompute(100); refresh() }
+            Toggle("Tag new spends with location", "For the spend map. Manage the permission from More → Spend map", p.locationTagging) { p.locationTagging = it; refresh() }
         }
         item {
             Label("Payments to people")

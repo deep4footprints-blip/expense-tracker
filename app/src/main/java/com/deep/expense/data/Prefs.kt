@@ -32,6 +32,15 @@ class Prefs(context: Context) {
     /** Set when the window is widened: the next sweep re-reads the inbox from here. */
     var rescanFrom: Long get() = p.getLong("rescanFrom", -1); set(v) = p.edit().putLong("rescanFrom", v).apply()
     var purgedBefore: Long get() = p.getLong("purgedBefore", 0); set(v) = p.edit().putLong("purgedBefore", v).apply()
+    /** Axio's cash setting: count ATM withdrawals as spend (then cash spends you add are not counted twice). */
+    var atmAsSpend: Boolean get() = p.getBoolean("atmAsSpend", false); set(v) = p.edit().putBoolean("atmAsSpend", v).apply()
+    var dailySummary: Boolean get() = p.getBoolean("dailySummary", true); set(v) = p.edit().putBoolean("dailySummary", v).apply()
+    var locationTagging: Boolean get() = p.getBoolean("locationTagging", false); set(v) = p.edit().putBoolean("locationTagging", v).apply()
+    var billRemindDays: Int get() = p.getInt("billRemindDays", 2); set(v) = p.edit().putInt("billRemindDays", v).apply()
+    var sentBillAlerts: Set<String> get() = p.getStringSet("sentBillAlerts", emptySet())!!; set(v) = p.edit().putStringSet("sentBillAlerts", v).apply()
+    /** Overall monthly budget in paise (0 = none), Axio's "Overall budget". */
+    var overallBudget: Long get() = p.getLong("overallBudget", 0); set(v) = p.edit().putLong("overallBudget", v).apply()
+    var dismissedRecurring: Set<String> get() = p.getStringSet("dismissedRecurring", emptySet())!!; set(v) = p.edit().putStringSet("dismissedRecurring", v).apply()
     var useContacts: Boolean get() = p.getBoolean("useContacts", false); set(v) = p.edit().putBoolean("useContacts", v).apply()
     var notificationCapture: Boolean get() = p.getBoolean("notifCapture", false); set(v) = p.edit().putBoolean("notifCapture", v).apply()
 

@@ -84,6 +84,23 @@ interface AppDao {
     @Query("SELECT * FROM notice ORDER BY at DESC") fun noticesFlow(): Flow<List<NoticeEntity>>
     @Query("SELECT * FROM notice") suspend fun allNotices(): List<NoticeEntity>
 
+    // ---- reminders (Bills tab)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertReminder(r: ReminderEntity): Long
+    @Query("DELETE FROM reminder WHERE id = :id") suspend fun deleteReminder(id: Long)
+    @Query("SELECT * FROM reminder ORDER BY name") fun remindersFlow(): Flow<List<ReminderEntity>>
+    @Query("SELECT * FROM reminder") suspend fun allReminders(): List<ReminderEntity>
+    @Query("SELECT * FROM reminder WHERE id = :id") suspend fun reminder(id: Long): ReminderEntity?
+
+    // ---- spend locations (map)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertLocation(l: LocationEntity)
+    @Query("SELECT * FROM txn_location") fun locationsFlow(): Flow<List<LocationEntity>>
+
+    // ---- missed transactions: money-looking SMS that produced no transaction
+    @Query("SELECT * FROM raw_message WHERE source = 'SMS' AND body IS NOT NULL AND ignored = 0 AND financial = 1 AND parsedType IN ('UNKNOWN','DEBIT','CREDIT','REFUND') AND id NOT IN (SELECT rawId FROM txn WHERE rawId IS NOT NULL) ORDER BY receivedAt DESC LIMIT 300")
+    fun missedFlow(): Flow<List<RawMessageEntity>>
+    @Query("SELECT * FROM raw_message WHERE source = 'SMS' AND body IS NOT NULL AND (body LIKE '%' || :q || '%' OR sender LIKE '%' || :q || '%') ORDER BY receivedAt DESC LIMIT 200")
+    suspend fun searchRaw(q: String): List<RawMessageEntity>
+
     // ---- data window (FY start)
     @Query("DELETE FROM raw_message WHERE receivedAt < :before") suspend fun purgeRawBefore(before: Long): Int
     @Query("DELETE FROM txn WHERE at < :before") suspend fun purgeTxnBefore(before: Long): Int
@@ -100,10 +117,12 @@ interface AppDao {
     @Query("DELETE FROM event") suspend fun clearEvents()
     @Query("DELETE FROM import_batch") suspend fun clearBatches()
     @Query("DELETE FROM notice") suspend fun clearNotices()
+    @Query("DELETE FROM reminder") suspend fun clearReminders()
+    @Query("DELETE FROM txn_location") suspend fun clearLocations()
 
     @Transaction
     suspend fun clearAll() {
-        clearRaw(); clearTxn(); clearOverrides(); clearAccounts(); clearAliases(); clearRules(); clearBudgets(); clearEvents(); clearBatches(); clearNotices()
+        clearRaw(); clearTxn(); clearOverrides(); clearAccounts(); clearAliases(); clearRules(); clearBudgets(); clearEvents(); clearBatches(); clearNotices(); clearReminders(); clearLocations()
     }
 }
 

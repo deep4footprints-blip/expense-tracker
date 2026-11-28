@@ -24,6 +24,7 @@ class SmsReceiver : BroadcastReceiver() {
             try {
                 val r = Store.repo.ingest(msgs)
                 Notifier.afterIngest(context, r.newTxnIds)
+                runCatching { com.deep.expense.loc.Locator.tag(context, r.newTxnIds) }
             } finally { pending.finish() }
         }
     }

@@ -109,7 +109,7 @@ fun ActivityScreen(nav: NavController) {
     }
     val total = filtered.filter { it.countsAsSpend }.sumOf { it.amount } - filtered.filter { it.flow == "REFUND" && it.live }.sumOf { it.amount }
 
-    Screen("Activity", actions = {
+    Screen("All transactions", onBack = { nav.popBackStack() }, actions = {
         IconButton(onClick = { showSearch = !showSearch }) { Icon(Icons.Default.Search, "Search") }
         IconButton(onClick = { nav.navigate("add") }) { Icon(Icons.Default.Add, "Add") }
     }) {
@@ -120,10 +120,12 @@ fun ActivityScreen(nav: NavController) {
             drill?.let { d -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("Filtered: ${d.label}", Modifier.weight(1f)); TextButton(onClick = { drill = null }) { Text("Clear") } } }
             Muted("${filtered.size} transactions · net spend ${Fmt.money(total)}", Modifier.padding(vertical = 8.dp))
         }
-        val byDay = filtered.groupBy { Fmt.date(it.at) }
+        val byDay = filtered.groupBy { com.deep.expense.ui.dayLabel(it.at) }
         byDay.forEach { (day, list) ->
-            item(key = "h$day") { Label(day) }
-            items(list, key = { it.id }) { t -> TxnRow(t, accounts) { nav.navigate("txn/${t.id}") } }
+            item(key = "h$day") {
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp)) { Label(day, Modifier.weight(1f)); Muted(Fmt.money(list.filter { it.countsAsSpend }.sumOf { it.amount })) }
+            }
+            items(list, key = { it.id }) { t -> com.deep.expense.ui.AxTxnRow(t, accounts) { nav.navigate("txn/${t.id}") } }
         }
     }
 }
@@ -284,14 +286,15 @@ fun AddTxnScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val accounts = rememberAccounts()
-    var amount by remember { mutableStateOf("") }
-    var dir by remember { mutableStateOf("Spent") }
+    val pre = remember { AddPrefill.pending.also { AddPrefill.pending = null } }
+    var amount by remember { mutableStateOf(pre?.amount?.let { "%.2f".format(it / 100.0) } ?: "") }
+    var dir by remember { mutableStateOf(if (pre?.credit == true) "Received" else "Spent") }
     var cat by remember { mutableStateOf("food.dining") }
     var catDialog by remember { mutableStateOf(false) }
     var account by remember { mutableStateOf("cash") }
-    var merchant by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf(LocalDate.now(ZoneId.of("Asia/Kolkata"))) }
+    var merchant by remember { mutableStateOf(pre?.merchant ?: "") }
+    var note by remember { mutableStateOf(pre?.note ?: "") }
+    var date by remember { mutableStateOf(pre?.at?.let { com.deep.expense.core.insights.Time.date(it) } ?: LocalDate.now(ZoneId.of("Asia/Kolkata"))) }
     var error by remember { mutableStateOf<String?>(null) }
     val keys = listOf("cash") + accounts.keys.filter { it != "cash" && accounts[it]?.mergedInto == null }
 
@@ -313,9 +316,10 @@ fun AddTxnScreen(onBack: () -> Unit) {
             Button(onClick = {
                 val p = Fmt.parseRupees(amount)
                 if (p == null || p <= 0) { error = "Enter an amount"; return@Button }
-                val at = date.atTime(java.time.LocalTime.now()).atZone(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
+                val at = pre?.at?.takeIf { com.deep.expense.core.insights.Time.date(it) == date } ?: date.atTime(java.time.LocalTime.now()).atZone(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
                 scope.launch {
                     Store.repo.addManual(p, if (dir == "Spent") Direction.DEBIT else Direction.CREDIT, cat, account, merchant.ifBlank { null }, note.ifBlank { null }, at)
+                    pre?.rawId?.let { Store.repo.ignoreRaw(it) }
                     onBack()
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text("Save") }

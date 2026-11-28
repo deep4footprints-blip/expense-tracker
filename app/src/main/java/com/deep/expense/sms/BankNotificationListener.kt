@@ -42,6 +42,7 @@ class BankNotificationListener : NotificationListenerService() {
         Store.scope.launch {
             val r = Store.repo.ingest(listOf(IncomingMsg(sender, body, sbn.postTime, -1, Source.NOTIFICATION)))
             Notifier.afterIngest(applicationContext, r.newTxnIds)
+            runCatching { com.deep.expense.loc.Locator.tag(applicationContext, r.newTxnIds) }
         }
     }
 }
