@@ -36,6 +36,8 @@ object Ledger {
     private val investment = Regex("(?i)(zerodha|groww|nextbillion|upstox|rksv|angel ?one|angel ?broking|\\bdhan\\b|raise securities|kotak ?securities|shoonya|finvasia|icici ?direct|icici ?securities|hdfc ?sec|motilal|sharekhan|5paisa|paytm ?money|indmoney|kuvera|\\bcoin by|mutual ?fund|\\bmf\\b|\\bsip\\b|bse ?star|bse limited|nse clearing|nsccl|indian clearing|iccl|\\bcams\\b|kfin|karvy|\\bnps\\b|pran|ppf\\b|nsdl|cdsl|smallcase|wint ?wealth|goldenpi|grip invest|\\bamc\\b|aditya birla sun life|axis mf|hdfc mf|icici pru(dential)? mf|sbi mf|parag parikh|ppfas|nippon india|mirae|uti mf|quant mf|motilal oswal amc)")
     private val selfWords = Regex("(?i)(\\bself\\b|own account|to self|self transfer|\\bown a/c|sweep (in|out)|auto ?sweep|fd (booked|created|opened)|fixed deposit|recurring deposit|\\brd (instal|booked))")
     private val emiWords = Regex("(?i)(\\bemi\\b|loan (repayment|instal)|\\bloan a/c|bajaj fin|home ?loan|car ?loan|personal ?loan)")
+    private val otherAcct = Regex("(?i)(?:a/?c|acct|account|card|ac)\\s*(?:no\\.?|number|ending(?: with)?)?\\s*[:.-]?\\s*[x*•]*\\s*(\\d{4,6})\\b")
+    private val cardRefundWords = Regex("(?i)(refund|reversal|reversed|cashback|cash back|chargeback|dispute|credit adjustment|waiver|waived)")
     private val cardBillWords = Regex("(?i)(\\bcred\\b|cred club|dreamplug|credit ?card (bill|payment|dues)|card ?bill ?pay|cc ?bill|billdesk.*card|towards your card)")
     private val cashbackWords = Regex("(?i)(cashback|cash back|reward(s)? credited|points redeemed)")
     private val salaryWords = Regex("(?i)(salary|sal for|payroll|neft.*(pvt|ltd|limited))")
@@ -91,6 +93,20 @@ object Ledger {
         val live = { i: Int -> link[i] == null && status[i] == TxnStatus.SUCCESS }
         val hay = { t: LedgerTxn -> (t.counterpartyRaw.orEmpty() + " " + t.body) }
 
+        // ---- D2a: the SMS names another of YOUR accounts ("to A/c XX1234", "Card ending 5678") --------
+        val ownLast4 = ctx.own.accountKeys.mapNotNull { k -> k.substringAfterLast(':', "").takeIf { it.length in 3..6 && it.all(Char::isDigit) }?.takeLast(4) }.toSet()
+        val selfIdx = HashSet<Int>()
+        val cardIdx = HashSet<Int>()
+        if (ownLast4.isNotEmpty()) for (i in 0 until n) {
+            val t = txns[i]
+            if (!live(i) || flow[i] != null) continue
+            val mine = t.accountKey?.substringAfterLast(':', "")?.takeLast(4)
+            val other = otherAcct.findAll(t.body).map { it.groupValues[1].takeLast(4) }.firstOrNull { it != mine && it in ownLast4 } ?: continue
+            flow[i] = FlowType.TRANSFER
+            val ctxText = t.body.lowercase()
+            if (t.direction == Direction.DEBIT && Regex("card[^.]{0,30}$other|$other[^.]{0,20}card").containsMatchIn(ctxText)) cardIdx += i else selfIdx += i
+        }
+
         // ---- D2 self-transfer pairing ---------------------------------------------------------
         for (i in 0 until n) {
             val t = txns[i]
@@ -99,7 +115,12 @@ object Ledger {
             if (cp != null && (cp in ctx.own.vpas || ctx.own.names.any { it.isNotBlank() && cp.contains(it.lowercase()) }) || selfWords.containsMatchIn(t.body)) {
                 flow[i] = FlowType.TRANSFER
             }
-            val window = if (t.dateOnly) 2 * DAY else 30 * MIN
+            val window = when {
+                t.dateOnly -> 2 * DAY
+                t.channel == Channel.NEFT || t.channel == Channel.RTGS -> 2 * DAY
+                t.amount >= 100_000 -> 6 * 60 * MIN      // ≥ ₹1,000 between your accounts can land hours later
+                else -> 30 * MIN
+            }
             for (j in byAmount[t.amount].orEmpty()) {
                 if (j == i || !live(j) || flow[j] != null) continue
                 val c = txns[j]
@@ -124,13 +145,19 @@ object Ledger {
         for (i in 0 until n) {
             val t = txns[i]
             if (!live(i)) continue
-            if (t.msgType == MsgType.CARD_PAYMENT_RECEIVED) { flow[i] = FlowType.TRANSFER; continue }
+            if (t.msgType == MsgType.CARD_PAYMENT_RECEIVED || (t.accountType == AccountType.CREDIT_CARD && t.direction == Direction.CREDIT && flow[i] == null &&
+                    t.msgType != MsgType.REFUND && t.msgType != MsgType.REVERSAL && !cardRefundWords.containsMatchIn(t.body))) { flow[i] = FlowType.TRANSFER; cardIdx += i; continue }
             if (flow[i] != null || t.direction != Direction.DEBIT || t.accountType == AccountType.CREDIT_CARD) continue
-            if (!cardBill.containsMatchIn(hay(t))) continue
-            flow[i] = FlowType.TRANSFER
+            // words in the SMS, or a same-amount payment landing on one of your cards within 5 days
+            val cardHit = byAmount[t.amount].orEmpty().firstOrNull { j -> val c = txns[j]
+                live(j) && c.accountType == AccountType.CREDIT_CARD && c.direction == Direction.CREDIT && link[j] == null &&
+                    c.msgType != MsgType.REFUND && c.msgType != MsgType.REVERSAL && !cardRefundWords.containsMatchIn(c.body) && c.at >= t.at - DAY && c.at <= t.at + 5 * DAY }
+            if (!cardBill.containsMatchIn(hay(t)) && cardHit == null) continue
+            flow[i] = FlowType.TRANSFER; cardIdx += i
+            if (cardHit != null) { link[cardHit] = LinkType.BILL_PAYMENT_FOR; linkTo[cardHit] = t.id; flow[cardHit] = FlowType.TRANSFER; continue }
             for (j in byAmount[t.amount].orEmpty()) {
                 val c = txns[j]
-                if (live(j) && c.msgType == MsgType.CARD_PAYMENT_RECEIVED && c.at >= t.at - DAY && c.at <= t.at + 5 * DAY && link[j] == null) {
+                if (live(j) && (c.msgType == MsgType.CARD_PAYMENT_RECEIVED || (c.accountType == AccountType.CREDIT_CARD && c.direction == Direction.CREDIT)) && c.at >= t.at - DAY && c.at <= t.at + 5 * DAY && link[j] == null) {
                     link[j] = LinkType.BILL_PAYMENT_FOR; linkTo[j] = t.id; break
                 }
             }
@@ -191,6 +218,8 @@ object Ledger {
         }
 
         // ---- categorisation + rules + overrides ------------------------------------------------
+        val pairedDebitIds = (0 until n).filter { link[it] == LinkType.TRANSFER_PAIR }.mapNotNull { linkTo[it] }.toHashSet()
+        val linkedSelf = { i: Int -> txns[i].id in pairedDebitIds }
         return txns.mapIndexed { i, t ->
             val hit = resolved[i]
             var merchant = if (hit?.isPerson == true) null else hit?.name
@@ -199,7 +228,7 @@ object Ledger {
             var cat: String
             var catSrc: String
             when (f) {
-                FlowType.TRANSFER -> { cat = if (t.channel == Channel.ATM) Categories.CASH else if (link[i] == LinkType.BILL_PAYMENT_FOR || cardBillWords.containsMatchIn(hay(t))) Categories.CARD_BILL else if (link[i] == LinkType.TRANSFER_PAIR) Categories.SELF else Categories.TRANSFER; catSrc = "flow" }
+                FlowType.TRANSFER -> { cat = if (t.channel == Channel.ATM) Categories.CASH else if (i in cardIdx || link[i] == LinkType.BILL_PAYMENT_FOR || cardBillWords.containsMatchIn(hay(t)) || (t.accountType == AccountType.CREDIT_CARD && t.direction == Direction.CREDIT)) Categories.CARD_BILL else if (i in selfIdx || link[i] == LinkType.TRANSFER_PAIR || linkedSelf(i)) Categories.SELF else Categories.TRANSFER; catSrc = "flow" }
                 FlowType.INVESTMENT -> { cat = Categories.INVESTMENT; catSrc = "flow" }
                 FlowType.INCOME -> if (person != null) { f = FlowType.TRANSFER; cat = Categories.PEOPLE; catSrc = "people-default" } else { cat = Merchants.incomeCategory(t.body, t.counterpartyRaw); catSrc = "flow" }
                 FlowType.REFUND -> { cat = Categories.REFUND; catSrc = "flow" }

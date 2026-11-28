@@ -270,3 +270,24 @@ fun suggestionsFor(t: TxnEntity, all: List<TxnEntity>): List<String> {
     return (mine + listOfNotNull(t.category.takeIf { it != Categories.UNCATEGORISED && Categories.get(it).group !in setOf("Flows", "Income") }) + common)
         .filter { Categories.get(it).group !in setOf("Flows", "Income") }.distinct()
 }
+
+/** Tag many transactions at once (e.g. everything a filter shows). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BulkTagSheet(count: Int, total: Long, onDismiss: () -> Unit, onTag: (FlowType, String) -> Unit) {
+    var kind by remember { mutableStateOf(TagKind.SPEND) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Palette.surface) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState())) {
+            Text("Tag $count transactions", style = MaterialTheme.typography.titleMedium)
+            Text("${Fmt.money(total, force = true)} in total · each one gets the same tag", color = Palette.muted, fontSize = 12.sp)
+            Spacer(Modifier.height(10.dp))
+            KindTabs(kind, { kind = it })
+            Spacer(Modifier.height(8.dp))
+            when (kind) {
+                TagKind.SPEND -> CategoryGrid(Categories.spendCategories.map { it.id }, null) { onTag(FlowType.EXPENSE, it) }
+                TagKind.INCOME -> CategoryGrid(Categories.incomeCategories.map { it.id }, null, income = true) { onTag(FlowType.INCOME, it) }
+                TagKind.NOT_SPEND -> NotSpendList(null) { o -> onTag(o.flow, o.category) }
+            }
+        }
+    }
+}

@@ -48,8 +48,10 @@ fun QuickTagScreen(nav: NavController, onBack: () -> Unit) {
     var doneIds by remember { mutableStateOf(setOf<Long>()) }
     var rememberPayee by remember { mutableStateOf(true) }
     var tagged by remember { mutableIntStateOf(0) }
-    val queue = remember(txns, donePayees, doneIds) {
-        toTagQueue(txns, Store.prefs.historyStart).filter { it.id !in doneIds && (it.merchant ?: it.person)?.let { w -> w !in donePayees } != false }
+    var lf by kept("lf") { LedgerFilter(sort = "Biggest first") }
+    var sheet by remember { mutableStateOf(false) }
+    val queue = remember(txns, donePayees, doneIds, lf) {
+        lf.apply(toTagQueue(txns, Store.prefs.historyStart).filter { it.id !in doneIds && (it.merchant ?: it.person)?.let { w -> w !in donePayees } != false }, accounts)
     }
     val cur = queue.firstOrNull()
     val snack = remember { SnackbarHostState() }
@@ -70,6 +72,16 @@ fun QuickTagScreen(nav: NavController, onBack: () -> Unit) {
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.bg))
     }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).fillMaxSize()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilterButton(lf) { sheet = true }
+                Spacer(Modifier.width(8.dp))
+                Chips(listOf("Biggest first", "Newest first", "Oldest first"), lf.sort) { lf = lf.copy(sort = it) }
+            }
+            if (cur == null && lf.activeCount > 0) {
+                Muted("Nothing matches these filters.", Modifier.padding(top = 24.dp))
+                TextButton(onClick = { lf = LedgerFilter(sort = lf.sort) }) { Text("Clear filters") }
+                return@Column
+            }
             if (cur == null) {
                 Spacer(Modifier.height(80.dp))
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -110,9 +122,13 @@ fun QuickTagScreen(nav: NavController, onBack: () -> Unit) {
                         TagPicker(t, suggestionsFor(t, txns), rememberPayee, { rememberPayee = it }) { f, c -> next(t, f, c) }
                     }
                     TextButton(onClick = { doneIds = doneIds + t.id }, modifier = Modifier.fillMaxWidth()) { Text("Skip for now", color = Palette.muted) }
+                    if (t.direction == "DEBIT" && t.person != null) TextButton(onClick = { nav.navigate("tidy") }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Review all payments to people at once →", color = Palette.gold)
+                    }
                     Spacer(Modifier.height(24.dp))
                 }
             }
         }
     }
+    if (sheet) FilterSortSheet(lf, accounts, { sheet = false }) { lf = it; sheet = false }
 }

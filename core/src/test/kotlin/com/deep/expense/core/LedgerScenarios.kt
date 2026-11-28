@@ -35,6 +35,7 @@ object LedgerScenarios {
     fun all(): Map<String, List<String>> = mapOf(
         "card bill month" to cardBill(),
         "self transfer pair" to selfTransfer(),
+        "card bill by amount, self by account no" to cardAndSelfByAccount(),
         "duplicate bank + app sms" to duplicate(),
         "refund after 20 days" to refund(),
         "failed never counts" to failed(),
@@ -80,6 +81,20 @@ object LedgerScenarios {
         ))
         val bad = d.filter { it.flow != FlowType.TRANSFER }
         return if (bad.isNotEmpty() || Insights.spend(facts(t, d), Range(0, Long.MAX_VALUE)) != 0L) listOf("flows=${d.map { it.flow }}") else emptyList()
+    }
+
+    private fun cardAndSelfByAccount(): List<String> {
+        val H = 60 * MIN
+        val msgs = listOf(
+            Triple("VM-HDFCBK", "Sent Rs.5000.00\nFrom HDFC Bank A/C *1111\nTo ICICI BANK LTD\nOn 01/11/26\nRef 630512345678\nNot You?", base),
+            Triple("VM-ICICIT", "Dear Customer, Payment of INR 5,000.00 has been received on your ICICI Bank Credit Card Account 4xxx2222 on 02-Nov-26. Thank you.", base + 20 * H),
+            Triple("AX-AXISBK", "INR 3000.00 debited from A/c no. XX0865 on 05-11-26 at 10:00:00 IST. Info: IMPS/P2A/6301/TO A/c XX7906. Not you? SMS BLOCK", base + 96 * H),
+            Triple("AX-SBIUPI", "Dear UPI user A/C X7906 credited by 100.00 on date 03Nov26 trf from RAHUL Refno 630512345600 -SBI", base + 100 * H),
+        )
+        val txns = msgs.mapIndexedNotNull { i, (s, b, at) -> Build.fromParsed(i + 1L, "k$i", Source.SMS, s, b, at, SmsParser.parse(s, b, at)) }
+        val d = Ledger.process(txns, LedgerContext(own = OwnIdentity(accountKeys = txns.mapNotNull { it.accountKey }.toSet())))
+        val cats = d.map { it.category }
+        return if (cats.take(3) != listOf("flow.cardbill", "flow.cardbill", "flow.self")) listOf("cats=$cats") else emptyList()
     }
 
     private fun duplicate(): List<String> {

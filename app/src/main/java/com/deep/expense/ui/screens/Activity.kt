@@ -96,9 +96,13 @@ fun ActivityScreen(nav: NavController) {
     var query by kept("q") { "" }
     var flow by kept("flow") { "All" }
     var showSearch by kept("search") { false }
+    var lf by kept("lf") { com.deep.expense.ui.LedgerFilter() }
+    var sheet by remember { mutableStateOf(false) }
+    var bulk by remember { mutableStateOf(false) }
+    val bulkScope = rememberCoroutineScope()
     val notes by produceState(emptyMap<String, String>(), txns) { value = withContext(Dispatchers.IO) { Store.repo.dao.allOverrides().mapNotNull { o -> o.note?.let { o.key to it } }.toMap() } }
 
-    val filtered = remember(txns, query, flow, drill, notes) {
+    val filtered = remember(txns, query, flow, drill, notes, lf) {
         val q = query.trim().lowercase()
         txns.filter { t ->
             matchesFlow(t, flow) && drill.let { d ->
@@ -108,7 +112,7 @@ fun ActivityScreen(nav: NavController) {
                     (d.tag == null || t.tags.split(',').contains(d.tag)) && (d.from == null || t.at >= d.from) && (d.to == null || t.at < d.to))
             } && (q.isEmpty() || listOfNotNull(t.merchant, t.person, t.counterpartyRaw, t.body, Categories.name(t.category), t.tags, notes[t.key]).any { it.lowercase().contains(q) } ||
                 Fmt.parseRupees(q)?.let { it == t.amount } == true)
-        }
+        }.let { lf.apply(it, accounts) }
     }
     val total = filtered.filter { it.countsAsSpend }.sumOf { it.amount } - filtered.filter { it.flow == "REFUND" && it.live }.sumOf { it.amount }
 
@@ -120,16 +124,28 @@ fun ActivityScreen(nav: NavController) {
             if (showSearch || query.isNotEmpty()) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Merchant, note, tag, SMS text or amount") }, singleLine = true)
             Spacer(Modifier.height(8.dp))
             Chips(flowFilters, flow) { flow = it }
+            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.deep.expense.ui.FilterButton(lf) { sheet = true }
+                if (lf.activeCount > 0) TextButton(onClick = { lf = com.deep.expense.ui.LedgerFilter(sort = lf.sort) }) { Text("Clear filters") }
+                Spacer(Modifier.weight(1f))
+                if (filtered.isNotEmpty() && (lf.activeCount > 0 || drill != null || query.isNotBlank() || flow != "All"))
+                    TextButton(onClick = { bulk = true }) { Text("Tag all ${filtered.size}") }
+            }
             drill?.let { d -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("Filtered: ${d.label}", Modifier.weight(1f)); TextButton(onClick = { drill = null }) { Text("Clear") } } }
             Muted("${filtered.size} transactions · net spend ${Fmt.money(total)}", Modifier.padding(vertical = 8.dp))
         }
-        val byDay = filtered.groupBy { com.deep.expense.ui.dayLabel(it.at) }
+        if (!lf.byDate) items(filtered, key = { it.id }) { t -> com.deep.expense.ui.AxTxnRow(t, accounts, showDate = true) { nav.navigate("txn/${t.id}") } }
+        val byDay = if (lf.byDate) filtered.groupBy { com.deep.expense.ui.dayLabel(it.at) } else emptyMap()
         byDay.forEach { (day, list) ->
             item(key = "h$day") {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp)) { Label(day, Modifier.weight(1f)); Muted(Fmt.money(list.filter { it.countsAsSpend }.sumOf { it.amount })) }
             }
             items(list, key = { it.id }) { t -> com.deep.expense.ui.AxTxnRow(t, accounts) { nav.navigate("txn/${t.id}") } }
         }
+    }    if (sheet) com.deep.expense.ui.FilterSortSheet(lf, accounts, { sheet = false }) { lf = it; sheet = false }
+    if (bulk) com.deep.expense.ui.BulkTagSheet(filtered.size, filtered.sumOf { it.amount }, { bulk = false }) { f, c ->
+        val list = filtered.toList(); bulk = false
+        bulkScope.launch { Store.repo.applyTagMany(list, f, c) }
     }
 }
 

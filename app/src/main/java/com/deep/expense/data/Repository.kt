@@ -396,6 +396,12 @@ class Repository(val db: AppDatabase, val prefs: Prefs) {
      * One-tap tagging (Axio style): Spend + category, Not a spend (transfer / self / card bill / investment / refund / cash / ignore),
      * or Income + type. With [remember], every past and future payment to/from the same payee gets the same tag.
      */
+    /** Same tag on many transactions; one recompute at the end. */
+    suspend fun applyTagMany(list: List<TxnEntity>, flow: FlowType, category: String) {
+        for (t in list) editOverride(t.key) { it.copy(flow = if (flow == FlowType.EXCLUDED) null else flow.name, category = category, excluded = flow == FlowType.EXCLUDED) }
+        scheduleRecompute(60)
+    }
+
     suspend fun applyTag(t: TxnEntity, flow: FlowType, category: String, remember: Boolean) {
         editOverride(t.key) { it.copy(flow = if (flow == FlowType.EXCLUDED) null else flow.name, category = category, excluded = flow == FlowType.EXCLUDED) }
         val who = t.merchant ?: t.person
