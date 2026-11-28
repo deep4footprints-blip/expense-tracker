@@ -142,7 +142,8 @@ fun ActivityScreen(nav: NavController) {
             }
             items(list, key = { it.id }) { t -> com.deep.expense.ui.AxTxnRow(t, accounts) { nav.navigate("txn/${t.id}") } }
         }
-    }    if (sheet) com.deep.expense.ui.FilterSortSheet(lf, accounts, { sheet = false }) { lf = it; sheet = false }
+    }
+    if (sheet) com.deep.expense.ui.FilterSortSheet(lf, accounts, { sheet = false }) { lf = it; sheet = false }
     if (bulk) com.deep.expense.ui.BulkTagSheet(filtered.size, filtered.sumOf { it.amount }, { bulk = false }) { f, c ->
         val list = filtered.toList(); bulk = false
         bulkScope.launch { Store.repo.applyTagMany(list, f, c) }
