@@ -9,7 +9,7 @@ import com.deep.expense.core.model.SenderId
 
 /** Orchestrates classify -> template -> generic fallback. Pure and deterministic (B1-B5, B8). */
 object SmsParser {
-    const val VERSION = 9
+    const val VERSION = 10
     const val REVIEW_THRESHOLD = 0.6f
 
     private val bodyInstitutions = listOf(
@@ -150,5 +150,5 @@ object SmsParser {
     private val cpTail = Regex("(?i)[.\\s]*(view bal|avl\\.? ?bal|avail|bal\\b|https?:|www\\.|not you|call \\d|fraud|if not|-? ?axis bank$|sms block).*$")
     /** Strips footer text that leaks into payee names, e.g. "FLAT.View bal: https" → "FLAT". */
     fun cleanCp(cp: String?): String? = cp?.replace(cpTail, "")?.trim()?.trim('-', '.', ',', ':', '/')
-        ?.takeIf { it.length >= 2 && !it.matches(Regex("[\\d.,\\s]+")) && !it.matches(Regex("(?i)to a(/c)?|from a(/c)?|a/?c")) }
+        ?.takeIf { it.length >= 2 && ('@' in it || it.count(Char::isDigit) * 2 < it.length) && !it.matches(Regex("[\\d.,\\s]+")) && !it.matches(Regex("(?i)to a(/c)?|from a(/c)?|a/?c")) }
 }

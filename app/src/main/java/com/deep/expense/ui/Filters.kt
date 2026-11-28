@@ -46,13 +46,13 @@ data class LedgerFilter(
         return r.from until r.to
     }
 
-    fun apply(list: List<TxnEntity>, accounts: Map<String, AccountEntity>): List<TxnEntity> {
+    fun apply(list: List<TxnEntity>, accountMap: Map<String, AccountEntity>): List<TxnEntity> {
         val r = range()
         val out = list.filter { t ->
             (direction == "Any" || (direction == "Money out") == (t.direction == "DEBIT")) &&
                 (r == null || t.at in r) &&
                 (categories.isEmpty() || t.category in categories) &&
-                (accounts.isEmpty() || Store.repo.accountLabel(t.accountKey, accounts) in this.accounts) &&
+                (this.accounts.isEmpty() || Store.repo.accountLabel(t.accountKey, accountMap) in this.accounts) &&
                 (minAmount == null || t.amount >= minAmount) && (maxAmount == null || t.amount <= maxAmount) &&
                 when (taggedBy) {
                     "Not tagged yet" -> t.categorySource in setOf("default", "people-default", "small-p2p", "learned", "keyword") || t.category == Categories.UNCATEGORISED
