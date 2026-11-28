@@ -93,8 +93,9 @@ object LedgerScenarios {
         )
         val txns = msgs.mapIndexedNotNull { i, (s, b, at) -> Build.fromParsed(i + 1L, "k$i", Source.SMS, s, b, at, SmsParser.parse(s, b, at)) }
         val d = Ledger.process(txns, LedgerContext(own = OwnIdentity(accountKeys = txns.mapNotNull { it.accountKey }.toSet())))
-        val cats = d.map { it.category }
-        return if (cats.take(3) != listOf("flow.cardbill", "flow.cardbill", "flow.self")) listOf("cats=$cats") else emptyList()
+        val byId = d.associate { it.id to it.category }
+        val cats = listOf(byId[1L], byId[2L], byId[3L])
+        return if (cats != listOf("flow.cardbill", "flow.cardbill", "flow.self")) listOf("cats=$byId") else emptyList()
     }
 
     private fun duplicate(): List<String> {
